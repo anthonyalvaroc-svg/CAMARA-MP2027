@@ -99,10 +99,26 @@ async function ensurePersistentStorage() {
   }
 }
 
-// IndexedDB
-let db;
+// IndexedDB con respaldo localStorage para no bloquear nunca la creación
+let db = null;
 const DB_NAME = "ReportesSiteDB_v15";
 const DB_VERSION = 1;
+const LS_PROJECTS_KEY = "reportes_site_projects_backup_v18";
+
+function loadProjectsBackup() {
+  try {
+    const raw = localStorage.getItem(LS_PROJECTS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveProjectsBackup(list) {
+  try {
+    localStorage.setItem(LS_PROJECTS_KEY, JSON.stringify(list || []));
+  } catch (e) {}
+}
 
 function initDB() {
   return new Promise((resolve, reject) => {
@@ -135,25 +151,44 @@ function dbGetAllProjects() {
 }
 
 function dbSaveProject(proj) {
+  const backup = loadProjectsBackup();
+  const idx = backup.findIndex((x) => x.id === proj.id);
+  if (idx >= 0) backup[idx] = proj;
+  else backup.push(proj);
+  saveProjectsBackup(backup);
+
+  if (!db) return Promise.resolve();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction("projects", "readwrite");
-    tx.objectStore("projects").put(proj);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
+    try {
+      const tx = db.transaction("projects", "readwrite");
+      tx.objectStore("projects").put(proj);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch (e) {
+      resolve();
+    }
   });
 }
 
 function dbDeleteProject(projId) {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(["projects", "files"], "readwrite");
-    tx.objectStore("projects").delete(projId);
-    const idx = tx.objectStore("files").index("projectId");
-    const req = idx.getAllKeys(projId);
-    req.onsuccess = () => {
-      (req.result || []).forEach((k) => tx.objectStore("files").delete(k));
-    };
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
+  const backup = loadProjectsBackup().filter((x) => x.id !== projId);
+  saveProjectsBackup(backup);
+
+  if (!db) return Promise.resolve();
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(["projects", "files"], "readwrite");
+      tx.objectStore("projects").delete(projId);
+      const idx = tx.objectStore("files").index("projectId");
+      const req = idx.getAllKeys(projId);
+      req.onsuccess = () => {
+        (req.result || []).forEach((k) => tx.objectStore("files").delete(k));
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch (e) {
+      resolve();
+    }
   });
 }
 
@@ -1214,23 +1249,41 @@ async function shareProjectDirectFromHome(projId, btnEl) {
   }
 }
 
-document.getElementById("btnCreateProject").onclick = async () => {
+async function handleCreateProject() {
   const input = document.getElementById("newProjectName");
   const placeInput = document.getElementById("newProjectPlace");
   const name = input.value.trim();
   const manualPlace = placeInput ? placeInput.value.trim() : "";
-  if (!name) return alert("Escribe un nombre para la carpeta principal.");
-  try {
-    const proj = { id: "proj_" + Date.now(), name, manualPlace, observations: "", naFolders: [] };
-    await dbSaveProject(proj);
-    projects.push(proj);
-    input.value = "";
-    if (placeInput) placeInput.value = "";
-    renderHomeProjects();
-  } catch (err) {
-    alert("Error al crear el proyecto: " + err.message);
+  if (!name) {
+    alert("Escribe un nombre para la carpeta principal.");
+    input.focus();
+    return;
   }
-};
+  const proj = { id: "proj_" + Date.now(), name, manualPlace, observations: "", naFolders: [] };
+  projects.push(proj);
+  input.value = "";
+  if (placeInput) placeInput.value = "";
+  renderHomeProjects();
+  try {
+    await dbSaveProject(proj);
+  } catch (err) {
+    console.warn("Respaldo en IndexedDB pendiente:", err);
+  }
+}
+
+document.getElementById("btnCreateProject").addEventListener("click", handleCreateProject);
+document.getElementById("newProjectName").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    handleCreateProject();
+  }
+});
+document.getElementById("newProjectPlace").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    handleCreateProject();
+  }
+});
 
 document.getElementById("btnBackHome").onclick = () => showHomeView();
 document.getElementById("btnRenameProject").onclick = () => editProjectPrompt(activeProjectId, false);
@@ -1359,14 +1412,24 @@ document.getElementById("btnViewerDelete").onclick = async () => {
   }
 };
 
-// Inicio en pantalla Home (como la imagen)
+// Inicio en pantalla Home (carga inmediata + sincronización IndexedDB)
+projects = loadProjectsBackup();
+showHomeView();
 ensurePersistentStorage();
 updateGPS();
 initDB()
   .then(async () => {
-    projects = await dbGetAllProjects();
-    showHomeView();
+    const dbProjects = await dbGetAllProjects();
+    const map = new Map();
+    [...projects, ...dbProjects].forEach((p) => {
+      if (p && p.id) map.set(p.id, p);
+    });
+    projects = Array.from(map.values());
+    saveProjectsBackup(projects);
+    if (!activeProjectId) {
+      renderHomeProjects();
+    }
   })
   .catch((err) => {
-    alert("Error al inicializar la base de datos local: " + err.message);
+    console.warn("IndexedDB no disponible, operando con almacenamiento local:", err);
   });
