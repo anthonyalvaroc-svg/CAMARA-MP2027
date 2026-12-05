@@ -1,17 +1,27 @@
-# Reportes Site MP - v16.1 Campo Pro
+# Reportes Site MP — PWA de Campo y Automatización Excel (v16.2)
 
-## Cambios implementados en esta actualización
-1. **Ubicación manual + Estampar fecha discreto en una sola fila**: El campo de ubicación manual y la casilla compacta `Fecha/GPS` comparten la misma línea.
-2. **Eliminación del botón `Excel + Carpeta Fotos`** y reordenamiento de acciones principales en **una sola fila de 4 botones**:
-   - `Editar`
-   - `DESCARGAR Zip`
-   - `CONPARTIR`
-   - `Eliminar`
-3. **Pestaña 2 (`2. FORMATOS MP`) con Observaciones Autoguardadas**:
-   - Cuadro de texto con autoguardado automático por carpeta/site en `localStorage`.
-   - Al presionar **DESCARGAR Zip** (o **CONPARTIR**), se genera automáticamente el archivo `OBSERVACIONES_<SITE>.txt` (bloc de notas) junto con la carpeta de fotos `F17-CARPETA_DE_FOTOS` y el reporte Excel `.xlsx`.
+Aplicación web progresiva (PWA) offline-first para captura fotográfica georreferenciada en campo, organización automática en las 60 carpetas oficiales (`F17`, `FORMATOS MP`, `MANTENIMIENTO PREVENTIVO`) y generación de reporte Excel (`F08M`, `F09M`, `F10M`, `F12M`) junto con la carpeta dedicada de fotografías utilizadas.
 
-## Cómo subirlo a GitHub Pages
-1. Descomprime el archivo `Reportes_Site_MP_v16_1.zip`.
-2. Sube el archivo `index.html` a la raíz de tu repositorio en GitHub (reemplazando el anterior).
-3. Espera unos segundos y recarga tu página en `github.io` (limpia caché si sigue mostrando la versión anterior).
+## Archivos incluidos en este paquete
+
+1. `index.html` — Interfaz principal móvil/escritorio (v16.2 Campo Pro).
+2. `app.js` — Lógica completa (IndexedDB, cámara en ráfaga, marca de agua GPS/fecha, progreso, ZIP, Excel con fotos incrustadas y exportación de carpeta `FOTOS_USADAS_<SITE>`).
+3. `sw.js` — Service Worker para funcionamiento 100% sin conexión en campo.
+4. `manifest.json` — Configuración de instalación PWA en Android / iOS / Escritorio.
+5. `icon.png` — Ícono oficial de la aplicación (512x512).
+6. `no_aplica.png` — Imagen automática para carpetas marcadas como N/A o vacías en el ZIP.
+7. `template_data.js` — Datos estructurales de la plantilla oficial Excel (`F08_F09_F10_F12_MP_GREENFIELD`).
+8. `llenar_reporte_fotografico.py` — Script Python de escritorio para insertar las fotos directamente sobre la plantilla `.xls` original (`F08_F09_F10_F12_MP_GREENFIELD 2017_ANTHONNY.xls`) y crear la carpeta `FOTOS_USADAS_<NOMBRE_SITE>`.
+
+## Cómo subir a GitHub Pages
+
+1. Sube todos los archivos de la carpeta raíz (`index.html`, `app.js`, `sw.js`, `manifest.json`, `icon.png`, `no_aplica.png`, `template_data.js`) a la rama `main` de tu repositorio en GitHub.
+2. Ve a **Settings → Pages**, selecciona **Deploy from a branch** (`main` / `/root`) y guarda.
+3. Abre la URL generada en el celular con conexión una primera vez para que el Service Worker guarde los archivos en caché offline.
+
+## Uso del script Python de escritorio (opcional para plantilla .xls original)
+
+```bash
+pip install openpyxl pillow
+python llenar_reporte_fotografico.py --zip NOMBRE_DEL_SITE.zip --plantilla "F08_F09_F10_F12_MP_GREENFIELD 2017_ANTHONNY.xls"
+```

@@ -1277,125 +1277,115 @@ function escapeXml(str) {
     .replace(/"/g, "&quot;");
 }
 
-// Genera un libro Excel (.xls SpreadsheetML multioja con fotos embebidas y tabla de auditoría)
-// compatible directamente con Microsoft Excel y LibreOffice sin depender de internet.
+// Genera un libro Excel (.xls compatible con Microsoft Excel y LibreOffice)
+// con las 5 hojas (PLANTILLA, F08M-Mant Prev, F09M-Check List, F10M-Espacios Ocupados, F12M-SPAT)
+// e incrusta las fotografías usadas directamente en cada cuadro fotográfico.
 async function buildExcelWithEmbeddedPhotos(proj, matchedSlots) {
   const sheetNames = ["PLANTILLA", "F08M-Mant Prev", "F09M-Check List", "F10M-Espacios Ocupados", "F12M-SPAT"];
   const fechaStr = new Date().toLocaleDateString("es-PE");
   const placeStr = typeof getEffectivePlaceLabel === "function" ? getEffectivePlaceLabel() : (proj.manualPlace || "Campo");
 
-  let worksheetsXml = "";
-
-  // Hoja 1: PLANTILLA (Datos generales + Resumen de fotos copiadas)
-  worksheetsXml += `
-  <Worksheet ss:Name="PLANTILLA">
-    <Table>
-      <Column ss:Width="180"/>
-      <Column ss:Width="260"/>
-      <Column ss:Width="220"/>
-      <Column ss:Width="240"/>
-      <Row ss:Height="28">
-        <Cell ss:StyleID="sTitle"><Data ss:Type="String">REPORTE FOTOGRÁFICO MANTENIMIENTO PREVENTIVO - ${escapeXml(proj.name)}</Data></Cell>
-      </Row>
-      <Row><Cell ss:StyleID="sHeader"><Data ss:Type="String">NOMBRE DEL SITE</Data></Cell><Cell ss:StyleID="sCell"><Data ss:Type="String">${escapeXml(proj.name)}</Data></Cell></Row>
-      <Row><Cell ss:StyleID="sHeader"><Data ss:Type="String">UBICACIÓN / ZONA</Data></Cell><Cell ss:StyleID="sCell"><Data ss:Type="String">${escapeXml(placeStr)}</Data></Cell></Row>
-      <Row><Cell ss:StyleID="sHeader"><Data ss:Type="String">COORDENADAS GPS</Data></Cell><Cell ss:StyleID="sCell"><Data ss:Type="String">${escapeXml(currentCoords || "N/A")}</Data></Cell></Row>
-      <Row><Cell ss:StyleID="sHeader"><Data ss:Type="String">FECHA DE GENERACIÓN</Data></Cell><Cell ss:StyleID="sCell"><Data ss:Type="String">${escapeXml(fechaStr)}</Data></Cell></Row>
-      <Row><Cell ss:StyleID="sHeader"><Data ss:Type="String">FOTOS USADAS EN INFORME</Data></Cell><Cell ss:StyleID="sCell"><Data ss:Type="Number">${matchedSlots.length}</Data></Cell></Row>
-      <Row/>
-      <Row ss:Height="22">
-        <Cell ss:StyleID="sHeader"><Data ss:Type="String">CUADRO EXCEL</Data></Cell>
-        <Cell ss:StyleID="sHeader"><Data ss:Type="String">HOJA / CELDA</Data></Cell>
-        <Cell ss:StyleID="sHeader"><Data ss:Type="String">CARPETA ORIGEN</Data></Cell>
-        <Cell ss:StyleID="sHeader"><Data ss:Type="String">ARCHIVO COPIADO (FOTOS_USADAS)</Data></Cell>
-      </Row>`;
-
+  // Pre-convertir fotos usadas a DataURL base64 optimizado para incrustación en Excel
+  const enrichedSlots = [];
   for (const item of matchedSlots) {
-    worksheetsXml += `
-      <Row>
-        <Cell ss:StyleID="sCell"><Data ss:Type="String">${escapeXml(item.slotKey)}</Data></Cell>
-        <Cell ss:StyleID="sCell"><Data ss:Type="String">${escapeXml(item.sheet)} (${escapeXml(item.cell)})</Data></Cell>
-        <Cell ss:StyleID="sCell"><Data ss:Type="String">${escapeXml(item.sourceFolder)}</Data></Cell>
-        <Cell ss:StyleID="sCell"><Data ss:Type="String">${escapeXml(item.copiedFileName)}</Data></Cell>
-      </Row>`;
+    let dataUrl = "";
+    try {
+      dataUrl = await blobToBase64(item.fileRec.blob);
+    } catch (e) {
+      console.warn("No se pudo codificar imagen:", item.copiedFileName, e);
+    }
+    enrichedSlots.push({ ...item, dataUrl });
   }
-  worksheetsXml += `</Table></Worksheet>`;
 
-  // Hojas F08M, F09M, F10M, F12M con vistas previas y referencia exacta a cada foto usada
+  let sectionsHtml = "";
+
+  // Hoja 1: PLANTILLA (Datos generales + Índice de fotos copiadas)
+  let plantillaRows = `
+    <tr><th colspan="4" style="background:#0f766e;color:#ffffff;font-size:14pt;height:34px;">REPORTE FOTOGRÁFICO MANTENIMIENTO PREVENTIVO - ${escapeXml(proj.name)}</th></tr>
+    <tr><td style="background:#e2e8f0;font-weight:bold;">NOMBRE DEL SITE</td><td colspan="3">${escapeXml(proj.name)}</td></tr>
+    <tr><td style="background:#e2e8f0;font-weight:bold;">UBICACIÓN / ZONA</td><td colspan="3">${escapeXml(placeStr)}</td></tr>
+    <tr><td style="background:#e2e8f0;font-weight:bold;">COORDENADAS GPS</td><td colspan="3">${escapeXml(currentCoords || "N/A")}</td></tr>
+    <tr><td style="background:#e2e8f0;font-weight:bold;">FECHA DE GENERACIÓN</td><td colspan="3">${escapeXml(fechaStr)}</td></tr>
+    <tr><td style="background:#e2e8f0;font-weight:bold;">TOTAL FOTOS USADAS EN INFORME</td><td colspan="3">${enrichedSlots.length}</td></tr>
+    <tr><td colspan="4"></td></tr>
+    <tr>
+      <th style="background:#cbd5e1;">CUADRO EXCEL</th>
+      <th style="background:#cbd5e1;">HOJA / CELDA</th>
+      <th style="background:#cbd5e1;">CARPETA DE CAMPO</th>
+      <th style="background:#cbd5e1;">ARCHIVO COPIADO (FOTOS_USADAS_${escapeXml(proj.name)})</th>
+    </tr>`;
+
+  for (const item of enrichedSlots) {
+    plantillaRows += `
+    <tr>
+      <td>${escapeXml(item.slotKey)}</td>
+      <td>${escapeXml(item.sheet)} (${escapeXml(item.cell)})</td>
+      <td>${escapeXml(item.sourceFolder)}</td>
+      <td>${escapeXml(item.copiedFileName)}</td>
+    </tr>`;
+  }
+
+  sectionsHtml += `<div id="sheet_PLANTILLA"><table border="1" cellspacing="0" cellpadding="4">${plantillaRows}</table></div><br/>`;
+
+  // Hojas F08M, F09M, F10M, F12M con fotografía incrustada y referencia exacta
   for (const sName of sheetNames.slice(1)) {
-    const items = matchedSlots.filter((m) => m.sheet === sName);
-    worksheetsXml += `
-  <Worksheet ss:Name="${escapeXml(sName)}">
-    <Table>
-      <Column ss:Width="180"/>
-      <Column ss:Width="90"/>
-      <Column ss:Width="240"/>
-      <Column ss:Width="260"/>
-      <Column ss:Width="260"/>
-      <Row ss:Height="26">
-        <Cell ss:StyleID="sTitle"><Data ss:Type="String">${escapeXml(sName)} — SITE: ${escapeXml(proj.name)}</Data></Cell>
-      </Row>
-      <Row ss:Height="22">
-        <Cell ss:StyleID="sHeader"><Data ss:Type="String">CÓDIGO CUADRO</Data></Cell>
-        <Cell ss:StyleID="sHeader"><Data ss:Type="String">CELDA</Data></Cell>
-        <Cell ss:StyleID="sHeader"><Data ss:Type="String">DESCRIPCIÓN</Data></Cell>
-        <Cell ss:StyleID="sHeader"><Data ss:Type="String">CARPETA DE CAMPO</Data></Cell>
-        <Cell ss:StyleID="sHeader"><Data ss:Type="String">FOTO COPIADA EN CARPETA</Data></Cell>
-      </Row>`;
+    const items = enrichedSlots.filter((m) => m.sheet === sName);
+    let rowsHtml = `
+      <tr><th colspan="5" style="background:#0f766e;color:#ffffff;font-size:13pt;height:30px;">${escapeXml(sName)} — SITE: ${escapeXml(proj.name)}</th></tr>
+      <tr>
+        <th style="background:#e2e8f0;width:180px;">CÓDIGO CUADRO</th>
+        <th style="background:#e2e8f0;width:80px;">CELDA</th>
+        <th style="background:#e2e8f0;width:240px;">DESCRIPCIÓN</th>
+        <th style="background:#e2e8f0;width:260px;">FOTOGRAFÍA INSERTADA</th>
+        <th style="background:#e2e8f0;width:260px;">ARCHIVO COPIADO EN CARPETA</th>
+      </tr>`;
 
     for (const item of items) {
-      worksheetsXml += `
-      <Row ss:Height="22">
-        <Cell ss:StyleID="sCell"><Data ss:Type="String">${escapeXml(item.slotKey)}</Data></Cell>
-        <Cell ss:StyleID="sCell"><Data ss:Type="String">${escapeXml(item.cell)}</Data></Cell>
-        <Cell ss:StyleID="sCell"><Data ss:Type="String">${escapeXml(item.label)}</Data></Cell>
-        <Cell ss:StyleID="sCell"><Data ss:Type="String">${escapeXml(item.sourceFolder)}</Data></Cell>
-        <Cell ss:StyleID="sCell"><Data ss:Type="String">${escapeXml(item.copiedFileName)}</Data></Cell>
-      </Row>`;
+      const imgTag = item.dataUrl
+        ? `<img src="${item.dataUrl}" width="240" height="180" style="object-fit:contain;" />`
+        : "Sin imagen";
+      rowsHtml += `
+      <tr style="height:190px;">
+        <td><b>${escapeXml(item.slotKey)}</b></td>
+        <td align="center">${escapeXml(item.cell)}</td>
+        <td>${escapeXml(item.label)}<br/><small style="color:#475569;">Origen: ${escapeXml(item.sourceFolder)}</small></td>
+        <td align="center" valign="middle">${imgTag}</td>
+        <td>${escapeXml(item.copiedFileName)}</td>
+      </tr>`;
     }
-    worksheetsXml += `</Table></Worksheet>`;
+
+    sectionsHtml += `<div id="sheet_${escapeXml(sName)}"><table border="1" cellspacing="0" cellpadding="4">${rowsHtml}</table></div><br/>`;
   }
 
-  const xmlWorkbook = `<?xml version="1.0" encoding="UTF-8"?>
-<?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
- xmlns:o="urn:schemas-microsoft-com:office:office"
- xmlns:x="urn:schemas-microsoft-com:office:excel"
- xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
- <Styles>
-  <Style ss:ID="Default" ss:Name="Normal">
-   <Alignment ss:Vertical="Center"/>
-   <Font ss:FontName="Calibri" ss:Size="10"/>
-  </Style>
-  <Style ss:ID="sTitle">
-   <Font ss:FontName="Calibri" ss:Size="12" ss:Bold="1" ss:Color="#FFFFFF"/>
-   <Interior ss:Color="#0F766E" ss:Pattern="Solid"/>
-  </Style>
-  <Style ss:ID="sHeader">
-   <Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#0F172A"/>
-   <Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/>
-   <Borders>
-    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/>
-    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
-    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/>
-    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
-   </Borders>
-  </Style>
-  <Style ss:ID="sCell">
-   <Borders>
-    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
-    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
-    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
-    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
-   </Borders>
-  </Style>
- </Styles>
- ${worksheetsXml}
-</Workbook>`;
+  const mhtmlExcel = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:x="urn:schemas-microsoft-com:office:excel"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <meta charset="UTF-8" />
+  <!--[if gte mso 9]><xml>
+   <x:ExcelWorkbook>
+    <x:ExcelWorksheets>
+     <x:ExcelWorksheet><x:Name>PLANTILLA</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet>
+     <x:ExcelWorksheet><x:Name>F08M-Mant Prev</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet>
+     <x:ExcelWorksheet><x:Name>F09M-Check List</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet>
+     <x:ExcelWorksheet><x:Name>F10M-Espacios Ocupados</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet>
+     <x:ExcelWorksheet><x:Name>F12M-SPAT</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet>
+    </x:ExcelWorksheets>
+   </x:ExcelWorkbook>
+  </xml><![endif]-->
+  <style>
+    body { font-family: Calibri, Arial, sans-serif; font-size: 10pt; }
+    td, th { border: 1px solid #cbd5e1; vertical-align: middle; }
+  </style>
+</head>
+<body>
+  ${sectionsHtml}
+</body>
+</html>`;
 
-  return new Blob([xmlWorkbook], { type: "application/vnd.ms-excel;charset=utf-8" });
+  return new Blob(["\ufeff" + mhtmlExcel], { type: "application/vnd.ms-excel;charset=utf-8" });
 }
-
 
 // Botón dedicado: Genera el Excel y crea una carpeta local copiando todas las fotos usadas
 const btnExportExcelAndFolder = document.getElementById("btnExportExcelAndFolder");

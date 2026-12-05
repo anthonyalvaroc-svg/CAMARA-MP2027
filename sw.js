@@ -1,4 +1,4 @@
-const CACHE_NAME = 'reportes-site-v16.1-campo-pro';
+const CACHE_NAME = 'reportes-site-v16.2-campo-pro';
 const ASSETS = [
   './',
   './index.html',
@@ -37,7 +37,7 @@ self.addEventListener('fetch', (e) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
         }
         return networkRes;
-      });
+      }).catch(() => cached);
     })
   );
 });
