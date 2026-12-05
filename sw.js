@@ -1,10 +1,9 @@
-const CACHE_NAME = 'reportes-site-v17.0-campo-pro';
+const CACHE_NAME = 'reportes-site-v18.0-campo-pro';
 const CORE_ASSETS = [
   './',
   './index.html',
   './app.js',
-  './xlsx_builder.js',
-  './template_data.js',
+  './zip_builder.js',
   './manifest.json',
   './icon.png',
   './no_aplica.png'
@@ -47,7 +46,6 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   const isSameOrigin = url.origin === self.location.origin;
 
-  // Network-first para archivos propios HTML/JS para recibir actualizaciones automáticas cuando hay señal
   if (isSameOrigin && (url.pathname.endsWith('.html') || url.pathname.endsWith('.js') || url.pathname.endsWith('/'))) {
     e.respondWith(
       fetch(e.request)
@@ -63,7 +61,6 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Stale-while-revalidate para imágenes, manifest y librerías CDN
   e.respondWith(
     caches.match(e.request).then((cached) => {
       const fetchPromise = fetch(e.request)

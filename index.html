@@ -2,98 +2,744 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f766e" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Reportes Site MP</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="styles.css" />
+  <meta name="theme-color" content="#0f766e" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+      --accent-soft: #ecfdf5;
+      --accent-soft-border: #a7f3d0;
+      --complete: #065f46;
+      --na-bg: #fef3c7;
+      --na-text: #92400e;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 48px; }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    header h1 { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; color: #1e293b; }
+    .ver-badge {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: #f1f5f9;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .container { max-width: 680px; margin: 0 auto; padding: 14px; }
+
+    /* Tarjeta Nueva carpeta principal (Site) - Igual a la imagen */
+    .create-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+    .create-card-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 10px;
+    }
+    .create-input-main {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 0.94rem;
+      outline: none;
+      background: #f8fafc;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+    .create-input-main:focus { border-color: var(--accent); background: #fff; }
+    .create-row-bottom {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .gps-pill-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #f8fafc;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #1e293b;
+      cursor: pointer;
+      white-space: nowrap;
+      user-select: none;
+    }
+    .gps-pill-check input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .create-input-place {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      outline: none;
+      background: #f8fafc;
+      color: var(--text);
+    }
+    .create-input-place:focus { border-color: var(--accent); background: #fff; }
+
+    /* Botones generales */
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:active:not(:disabled) { background: var(--accent-hover); }
+    .btn-open-soft {
+      background: var(--accent-soft);
+      border-color: var(--accent-soft-border);
+      color: var(--accent);
+    }
+    .btn-outline { background: #fff; border-color: var(--border); color: #1e293b; }
+    .btn-outline:active:not(:disabled) { background: #f8fafc; }
+    .btn-na { background: var(--na-bg); border-color: #fde68a; color: var(--na-text); }
+    .btn-na.active { background: #d97706; border-color: #b45309; color: #fff; }
+    .btn-danger-soft {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+    .btn-sm { padding: 7px 10px; font-size: 0.8rem; border-radius: 9px; }
+
+    /* Lista vertical de proyectos en inicio - Igual a la imagen */
+    .home-projects-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .site-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+    .site-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 13px;
+    }
+    .site-card-name {
+      font-size: 1.06rem;
+      font-weight: 800;
+      color: #1e293b;
+      word-break: break-word;
+    }
+    .site-card-meta {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .site-card-actions {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+    .site-card-actions .btn {
+      padding: 9px 6px;
+      font-size: 0.84rem;
+      border-radius: 11px;
+      width: 100%;
+    }
+
+    /* Vista interior de carpeta (Proyecto Activo) */
+    .active-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .project-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .project-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .project-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .project-title { font-size: 1.08rem; font-weight: 800; }
+    .pct-pill {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #ccfbf1;
+      color: var(--accent);
+    }
+    .pct-pill.done { background: var(--complete); color: #ffffff; }
+    .meta-pill {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--muted);
+    }
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+    .progress-fill.done { background: var(--complete); }
+    .project-actions-inner {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr auto;
+      gap: 6px;
+      width: 100%;
+    }
+    .project-options {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 9px;
+      margin-top: 9px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text);
+    }
+    #projectLocationLabel {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 240px;
+    }
+
+    /* Observaciones */
+    .obs-box-wrap {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+    .obs-box-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+    .obs-textarea {
+      width: 100%;
+      min-height: 92px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      background: #f8fafc;
+      color: var(--text);
+      resize: vertical;
+      outline: none;
+      line-height: 1.4;
+    }
+    .obs-textarea:focus { border-color: var(--accent); background: #fff; }
+
+    /* Buscador y Filtros */
+    .filter-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .search-row { display: flex; gap: 6px; }
+    .search-row input {
+      flex: 1;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-size: 0.88rem;
+      background: #f8fafc;
+      outline: none;
+    }
+    .search-row input:focus { border-color: var(--accent); background: #fff; }
+    .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.25;
+    }
+    .tab-btn.active { background: var(--text); color: #ffffff; border-color: var(--text); }
+
+    /* Subcarpetas */
+    .sub-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .sub-card.is-na { background: #fffbeb; border-color: #fde68a; }
+    .sub-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .sub-title { font-size: 0.92rem; font-weight: 700; }
+    .sub-tab-tag {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #334155;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+    .sub-status {
+      font-size: 0.74rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    .status-empty { background: #f1f5f9; color: var(--muted); }
+    .status-filled { background: #ccfbf1; color: var(--accent); }
+    .status-na { background: var(--na-bg); color: var(--na-text); }
+    .sub-desc { font-size: 0.78rem; color: var(--muted); margin-bottom: 8px; line-height: 1.35; }
+    .sub-hint {
+      font-size: 0.74rem;
+      color: #0f766e;
+      background: #f0fdfa;
+      border: 1px solid #ccfbf1;
+      border-radius: 8px;
+      padding: 6px 8px;
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
+    .sub-btns { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
+
+    /* Miniaturas */
+    .thumb-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .thumb-item {
+      position: relative;
+      aspect-ratio: 1;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #f1f5f9;
+      cursor: pointer;
+    }
+    .thumb-item img, .thumb-item video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .pdf-badge {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--danger);
+      padding: 4px;
+      text-align: center;
+      word-break: break-word;
+    }
+    .del-mini {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(220, 38, 38, 0.9);
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Modal Cámara Ráfaga */
+    .cam-modal {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 100;
+      display: none;
+      flex-direction: column;
+    }
+    .cam-modal.open { display: flex; }
+    .cam-header {
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #fff;
+      background: rgba(0,0,0,0.65);
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      z-index: 10;
+    }
+    .cam-video-wrap { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    #camVideo { width: 100%; height: 100%; object-fit: cover; }
+    .cam-footer {
+      padding: 18px 24px;
+      background: rgba(0,0,0,0.75);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      z-index: 10;
+    }
+    .shutter-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 4px solid #fff;
+      background: rgba(255,255,255,0.25);
+      cursor: pointer;
+    }
+    .shutter-btn:active { background: #fff; transform: scale(0.94); }
+    .cam-preview-box {
+      width: 54px;
+      height: 54px;
+      border-radius: 8px;
+      border: 2px solid #fff;
+      overflow: hidden;
+      position: relative;
+      background: #1e293b;
+      cursor: pointer;
+    }
+    .cam-preview-box img { width: 100%; height: 100%; object-fit: cover; }
+    .cam-count-badge {
+      position: absolute;
+      bottom: 0; right: 0;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 1px 5px;
+    }
+
+    /* Visor Galería */
+    .viewer-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.96);
+      z-index: 120;
+      display: none;
+      flex-direction: column;
+      color: #fff;
+    }
+    .viewer-modal.open { display: flex; }
+    .viewer-top {
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .viewer-body {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 16px;
+      overflow: hidden;
+      touch-action: pan-y;
+    }
+    .viewer-body img, .viewer-body video { max-width: 100%; max-height: 100%; border-radius: 6px; }
+    .nav-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(255,255,255,0.18);
+      color: #fff;
+      border: none;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      font-size: 1.5rem;
+      cursor: pointer;
+      z-index: 5;
+    }
+    .nav-prev { left: 10px; }
+    .nav-next { right: 10px; }
+
+    /* Share bar */
+    #shareReadyBar {
+      display: none;
+      margin-top: 10px;
+      padding: 10px;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      border-radius: 10px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 24px 12px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+    }
+  </style>
 </head>
 <body>
-
-  <header class="topbar">
+  <header>
     <h1>Reportes Site MP</h1>
-    <span class="badge">v17.2 Campo Pro</span>
+    <span class="ver-badge">v18.0 Campo Pro</span>
   </header>
 
-  <main class="container">
-
-    <!-- VISTA 1: PANTALLA PRINCIPAL -->
-    <section id="view-list">
-      <div class="card">
-        <p class="card-title">Nueva carpeta principal (Site)</p>
-        <input type="text" id="site-name" class="input" placeholder="Nombre de carpeta (Ej: SITE_LIMA_01)" />
-        
-        <div class="create-row">
-          <label class="gps-toggle" title="Estampar fecha y GPS en fotos">
-            <input type="checkbox" id="gps-stamp" checked />
+  <div class="container">
+    <!-- VISTA INICIO (HOME) -->
+    <div id="homeView">
+      <div class="create-card">
+        <div class="create-card-title">Nueva carpeta principal (Site)</div>
+        <input type="text" id="newProjectName" class="create-input-main" placeholder="Nombre de carpeta (Ej: SITE_LIMA_01)" />
+        <div class="create-row-bottom">
+          <label class="gps-pill-check" title="Estampar fecha y coordenadas GPS en las fotografías">
+            <input type="checkbox" id="chkGlobalWatermark" checked />
             <span>Sello GPS</span>
           </label>
-          <input type="text" id="manual-location" class="input" placeholder="Ubicación manual (Ej: Piura)" />
-          <button class="btn btn-primary" onclick="crearCarpeta()">Crear</button>
+          <input type="text" id="newProjectPlace" class="create-input-place" placeholder="Ubicación manual (Ej: Piura)" />
+          <button type="button" class="btn btn-primary" id="btnCreateProject">Crear</button>
         </div>
       </div>
 
-      <div id="folders-container"></div>
-    </section>
+      <div class="home-projects-list" id="savedProjectsList"></div>
+    </div>
 
-    <!-- VISTA 2: DETALLE DE CARPETA ABIERTA -->
-    <section id="view-detail" class="hidden">
-      <div class="card">
-        <div class="site-header">
-          <button class="btn btn-back" onclick="volverLista()">← Carpetas</button>
-          <span class="badge" id="detail-stats">0% (0/60) · 0 arch · 0.0 MB</span>
+    <!-- VISTA INTERIOR DE CARPETA (PROYECTO ACTIVO) -->
+    <div id="activeProjectArea" style="display:none;">
+      <div class="active-top-bar">
+        <button type="button" class="btn btn-outline btn-sm" id="btnBackHome">← Carpetas</button>
+        <span class="meta-pill" id="projectLocationLabel">Ubicación: GPS automático</span>
+      </div>
+
+      <div class="project-card">
+        <div class="project-header">
+          <div class="project-title-row">
+            <span class="project-title" id="activeProjectTitle"></span>
+            <span class="pct-pill" id="projectPctBadge">0% (0/60)</span>
+            <span class="meta-pill" id="projectFilesBadge">0 arch · 0.0 MB</span>
+          </div>
+          <div class="project-actions-inner">
+            <button type="button" class="btn btn-primary btn-sm" id="btnDownloadZip">Descargar ZIP</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnPrepareShare">Compartir</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnRenameProject">Editar</button>
+          </div>
         </div>
 
-        <h2 id="detail-title" class="detail-title">Site</h2>
-        <div class="folder-meta" id="detail-gps">Ubicación: GPS automático</div>
-
-        <div class="progress-bar">
-          <div class="progress-fill" id="detail-progress" style="width: 0%;"></div>
+        <div class="progress-track">
+          <div class="progress-fill" id="projectProgressBar"></div>
         </div>
 
-        <div class="action-grid">
-          <button class="btn btn-pad" onclick="editarDesdeDetalle()">Editar</button>
-          <button class="btn btn-primary" onclick="descargarZip()">Descargar ZIP</button>
-          <button class="btn btn-pad" onclick="compartirDesdeDetalle()">Compartir</button>
+        <div class="project-options">
+          <label class="toggle-label" title="Estampar fecha y GPS al tomar o subir fotos">
+            <input type="checkbox" id="chkWatermarkActive" checked />
+            Sello GPS y fecha en fotos
+          </label>
+          <span id="gpsLiveStatusText">GPS listo</span>
+        </div>
+
+        <div id="shareReadyBar">
+          <span style="font-size:0.82rem; font-weight:700; color:#0f766e;" id="shareFileNameText">ZIP listo</span>
+          <button type="button" class="btn btn-primary btn-sm" id="btnTriggerNativeShare">Enviar ahora</button>
         </div>
       </div>
 
-      <!-- Buscador y filtros -->
-      <div class="card">
+      <div class="filter-bar">
         <div class="search-row">
-          <input type="text" id="search-input" class="input" placeholder="Buscar carpeta en todas las secciones..." oninput="filtrarItems()" />
-          <button class="btn btn-pad" onclick="limpiarBusqueda()">Limpiar</button>
+          <input type="search" id="searchFoldersInput" placeholder="Buscar carpeta en todas las secciones (ej. pozos, tablero, 30°)..." />
+          <button type="button" class="btn btn-outline btn-sm" id="btnClearSearch">Limpiar</button>
         </div>
         <div class="filter-pills">
-          <button class="pill active" data-filter="all" onclick="setFiltro('all', this)">Todas (<span id="count-all">60</span>)</button>
-          <button class="pill" data-filter="pending" onclick="setFiltro('pending', this)">Pendientes</button>
-          <button class="pill" data-filter="done" onclick="setFiltro('done', this)">Completas / N.A.</button>
+          <button type="button" class="filter-chip active" data-filter="all">Todas (60)</button>
+          <button type="button" class="filter-chip" data-filter="pending">Pendientes</button>
+          <button type="button" class="filter-chip" data-filter="done">Completas / N.A.</button>
         </div>
       </div>
 
-      <!-- Pestañas de secciones -->
-      <div class="section-tabs">
-        <button class="sec-tab active" onclick="cambiarSeccion(1, this)">1. F17-CARPETA DE FOTOS</button>
-        <button class="sec-tab" onclick="cambiarSeccion(2, this)">2. FORMATOS MP</button>
-        <button class="sec-tab" onclick="cambiarSeccion(3, this)">3. MANTENIMIENTO PREVENTIVO</button>
+      <div class="tabs" id="mainTabs">
+        <button type="button" class="tab-btn active" data-tab="f17">1. F17-CARPETA DE FOTOS</button>
+        <button type="button" class="tab-btn" data-tab="formatos">2. FORMATOS MP</button>
+        <button type="button" class="tab-btn" data-tab="mp">3. MANTENIMIENTO PREVENTIVO</button>
       </div>
 
-      <!-- Contenido de la sección -->
-      <div class="card">
-        <div class="sec-header">
-          <h3 id="sec-heading">1. F17-CARPETA DE FOTOS</h3>
-          <span class="badge" id="sec-badge">0/20</span>
-        </div>
-        <p class="sec-desc" id="sec-desc">Subir fotografías de inspección y carpeta F17 del sitio.</p>
-        <div id="items-list" class="items-list"></div>
+      <div id="subfoldersContainer"></div>
+    </div>
+  </div>
+
+  <!-- Input oculto para subir archivos -->
+  <input type="file" id="fileUploadInput" multiple style="display:none;" />
+
+  <!-- Modal Cámara -->
+  <div class="cam-modal" id="camModal">
+    <div class="cam-header">
+      <span id="camSubTitle" style="font-size:0.85rem; font-weight:600; max-width:65%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></span>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="btn btn-outline btn-sm" id="btnSwitchCam" title="Cambiar cámara">Girar</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnCloseCam">Cerrar</button>
       </div>
-    </section>
+    </div>
+    <div class="cam-video-wrap">
+      <video id="camVideo" autoplay playsinline></video>
+    </div>
+    <div class="cam-footer">
+      <div class="cam-preview-box" id="camLastPreview">
+        <img id="camLastImg" style="display:none;" alt="Última captura" />
+        <span class="cam-count-badge" id="camSessionCount">0</span>
+      </div>
+      <button type="button" class="shutter-btn" id="btnShutter" title="Tomar foto"></button>
+      <div style="width:54px; text-align:right; color:#fff; font-size:0.72rem; opacity:0.85;" id="camGpsBadge">GPS...</div>
+    </div>
+  </div>
 
-  </main>
+  <!-- Visor de fotos -->
+  <div class="viewer-modal" id="viewerModal">
+    <div class="viewer-top">
+      <span id="viewerCounter" style="font-size:0.88rem; font-weight:600;">1 / 1</span>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn-danger-soft btn-sm" id="btnViewerDelete">Eliminar</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnCloseViewer">Cerrar</button>
+      </div>
+    </div>
+    <div class="viewer-body" id="viewerTouchArea">
+      <button type="button" class="nav-arrow nav-prev" id="btnPrevPhoto">‹</button>
+      <div id="viewerContent" style="display:flex; align-items:center; justify-content:center; width:100%; height:100%;"></div>
+      <button type="button" class="nav-arrow nav-next" id="btnNextPhoto">›</button>
+    </div>
+  </div>
 
-  <input type="file" id="file-picker" accept="image/*,.pdf" multiple class="hidden" onchange="procesarArchivos(event)" />
-
+  <script src="zip_builder.js"></script>
   <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch((err) => {
+        console.warn('Error al registrar Service Worker:', err);
+      });
+    }
+  </script>
 </body>
 </html>
