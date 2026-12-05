@@ -3,611 +3,937 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>REPORTE MANTENIMIENTO PREVENTIVO ATP</title>
-  <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#0f766e" />
-  <!-- Se recomienda alojar jszip.min.js localmente en ./jszip.min.js; se mantiene respaldo CDN -->
+  <title>Reportes Site MP - v16.1 Campo Pro</title>
+  <!-- Librerías para ZIP y Excel en navegador (funcionan offline si se cachean o con CDN) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <style>
     :root {
-      --bg: #f8fafc;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --primary-light: #f0fdfa;
+      --dark-tab: #0f172a;
+      --bg: #f3f4f6;
       --card: #ffffff;
-      --border: #e2e8f0;
-      --text: #0f172a;
-      --muted: #64748b;
-      --accent: #0f766e;
-      --accent-hover: #115e59;
-      --complete: #065f46;
-      --na-bg: #fef3c7;
-      --na-text: #92400e;
+      --border: #e5e7eb;
+      --text: #111827;
+      --muted: #6b7280;
       --danger: #dc2626;
+      --danger-bg: #fef2f2;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
-    header {
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 16px;
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .topbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      position: sticky;
-      top: 0;
-      z-index: 20;
-    }
-    header h1 { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; }
-    .ver-badge { font-size: 0.75rem; color: var(--muted); background: #f1f5f9; padding: 3px 8px; border-radius: 6px; font-weight: 600; }
-    .container { max-width: 760px; margin: 0 auto; padding: 14px; }
-    .create-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-    .create-box input {
-      flex: 1 1 180px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 0.92rem;
-      outline: none;
-      background: #f8fafc;
-    }
-    .create-box input:focus { border-color: var(--accent); background: #fff; }
-    .btn {
-      border: 1px solid transparent;
-      border-radius: 8px;
-      padding: 10px 14px;
-      font-size: 0.86rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: background 0.15s;
-    }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-primary { background: var(--accent); color: #fff; }
-    .btn-primary:active:not(:disabled) { background: var(--accent-hover); }
-    .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
-    .btn-outline:active:not(:disabled) { background: #f1f5f9; }
-    .btn-na { background: var(--na-bg); border-color: #fde68a; color: var(--na-text); }
-    .btn-na.active { background: #d97706; border-color: #b45309; color: #fff; }
-    .btn-danger { background: #fef2f2; border-color: #fecaca; color: var(--danger); }
-    .btn-sm { padding: 7px 10px; font-size: 0.8rem; }
-
-    /* Proyecto activo */
-    .project-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
       margin-bottom: 12px;
     }
-    .project-header {
+
+    .topbar h1 {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .badge-version {
+      background: #e6fffa;
+      color: var(--primary);
+      border: 1px solid #99f6e4;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+
+    input[type="text"], textarea {
+      width: 100%;
+      border: 1px solid #d1d5db;
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 0.9rem;
+      color: var(--text);
+      background: #fff;
+    }
+
+    input[type="text"]:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    /* Fila Creación Carpeta + Ubicación + Estampar Fecha Discreto */
+    .fila-crear-top {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .btn-crear {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 0 16px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .fila-ubicacion-fecha {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .fila-ubicacion-fecha input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+    }
+
+    .check-discreto {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 9px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #4b5563;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check-discreto input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      accent-color: var(--primary);
+      margin: 0;
+    }
+
+    /* Chips de carpetas */
+    .chips-carpetas {
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 10px;
+      gap: 7px;
+      margin-bottom: 12px;
     }
-    .project-title-row {
+
+    .chip-site {
+      background: #fff;
+      border: 1px solid #d1d5db;
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip-site.activo {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    /* Info de Site Activo */
+    .site-header {
       display: flex;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
     }
-    .project-title { font-size: 1.1rem; font-weight: 700; }
-    .pct-pill {
-      font-size: 0.8rem;
-      font-weight: 700;
-      padding: 3px 10px;
-      border-radius: 999px;
+
+    .site-titulo {
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    .pill-progreso {
       background: #ccfbf1;
-      color: var(--accent);
+      color: var(--primary-dark);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
     }
-    .pct-pill.done {
-      background: var(--complete);
-      color: #ffffff;
-    }
-    .meta-pill {
-      font-size: 0.76rem;
+
+    .pill-archivos {
+      background: #f3f4f6;
+      color: var(--muted);
+      font-size: 0.75rem;
       font-weight: 600;
       padding: 3px 8px;
       border-radius: 999px;
-      background: #f1f5f9;
-      color: var(--muted);
-    }
-    .progress-track {
-      width: 100%;
-      height: 8px;
-      background: #e2e8f0;
-      border-radius: 999px;
-      overflow: hidden;
-      margin-bottom: 10px;
-    }
-    .progress-fill {
-      height: 100%;
-      background: var(--accent);
-      width: 0%;
-      transition: width 0.25s ease, background 0.25s ease;
-    }
-    .progress-fill.done {
-      background: var(--complete);
-    }
-    .project-options {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding-top: 8px;
-      margin-top: 8px;
-      border-top: 1px solid var(--border);
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-    .toggle-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      font-weight: 600;
-      color: var(--text);
-    }
-    .project-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
     }
 
-    /* Buscador y Filtros */
-    .filter-bar {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-      margin-bottom: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .search-row {
-      display: flex;
+    /* 4 Botones en una sola línea */
+    .barra-acciones-4 {
+      display: grid;
+      grid-template-columns: 0.85fr 1.35fr 1fr 0.85fr;
       gap: 6px;
+      margin-top: 10px;
     }
-    .search-row input {
-      flex: 1;
-      border: 1px solid var(--border);
+
+    .btn-4 {
+      padding: 8px 4px;
+      font-size: 0.74rem;
+      font-weight: 700;
       border-radius: 8px;
-      padding: 8px 11px;
-      font-size: 0.88rem;
-      background: #f8fafc;
-      outline: none;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      text-align: center;
     }
-    .search-row input:focus { border-color: var(--accent); background: #fff; }
-    .filter-pills {
+
+    .btn-editar {
+      background: #f3f4f6;
+      color: #111827;
+      border-color: #d1d5db;
+    }
+
+    .btn-zip {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-compartir {
+      background: #ffffff;
+      color: #111827;
+      border-color: #d1d5db;
+    }
+
+    .btn-eliminar {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+
+    /* Barra de progreso */
+    .barra-progreso-wrap {
+      width: 100%;
+      height: 6px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 6px;
+    }
+
+    .barra-progreso-fill {
+      height: 100%;
+      background: var(--primary);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .meta-ubicacion {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Buscador y filtros */
+    .fila-buscar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .btn-limpiar {
+      background: #fff;
+      border: 1px solid #d1d5db;
+      border-radius: 9px;
+      padding: 0 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filtros-pills {
       display: flex;
       gap: 6px;
       flex-wrap: wrap;
     }
-    .filter-chip {
-      padding: 5px 10px;
+
+    .pill-filtro {
+      border: 1px solid #d1d5db;
+      background: #fff;
+      color: var(--text);
+      padding: 5px 11px;
       border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #f8fafc;
-      color: var(--muted);
       font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
     }
-    .filter-chip.active {
-      background: var(--accent);
-      border-color: var(--accent);
+
+    .pill-filtro.activo {
+      background: var(--primary);
       color: #fff;
+      border-color: var(--primary);
     }
 
-    /* Tabs */
-    .tabs {
+    /* Navegación 3 Pestañas */
+    .tabs-nav {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 6px;
       margin-bottom: 12px;
     }
+
     .tab-btn {
-      background: var(--card);
+      background: #fff;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 11px;
       padding: 10px 6px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #374151;
       text-align: center;
+      cursor: pointer;
       line-height: 1.25;
     }
-    .tab-btn.active {
-      background: var(--text);
+
+    .tab-btn.activo {
+      background: var(--dark-tab);
       color: #ffffff;
-      border-color: var(--text);
+      border-color: var(--dark-tab);
     }
 
-    /* Subcarpetas */
-    .sub-card {
-      background: var(--card);
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.activo {
+      display: block;
+    }
+
+    /* Ítems de fotos */
+    .item-foto-card {
+      background: #fff;
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 12px;
       margin-bottom: 10px;
     }
-    .sub-card.is-na {
-      background: #fffbeb;
-      border-color: #fde68a;
-    }
-    .sub-top {
+
+    .item-foto-top {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
+      align-items: center;
       gap: 8px;
       margin-bottom: 4px;
     }
-    .sub-title { font-size: 0.92rem; font-weight: 700; }
-    .sub-tab-tag {
-      display: inline-block;
-      font-size: 0.68rem;
-      font-weight: 700;
-      background: #e2e8f0;
-      color: #334155;
-      padding: 1px 6px;
-      border-radius: 4px;
-      margin-right: 5px;
-      vertical-align: middle;
+
+    .item-foto-titulo {
+      font-size: 0.96rem;
+      font-weight: 800;
     }
-    .sub-status {
+
+    .badge-count {
+      background: #ccfbf1;
+      color: var(--primary-dark);
       font-size: 0.74rem;
-      padding: 2px 8px;
-      border-radius: 6px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
       white-space: nowrap;
-      font-weight: 600;
-    }
-    .status-empty { background: #f1f5f9; color: var(--muted); }
-    .status-filled { background: #ccfbf1; color: var(--accent); }
-    .status-na { background: var(--na-bg); color: var(--na-text); }
-    .sub-desc { font-size: 0.78rem; color: var(--muted); margin-bottom: 10px; line-height: 1.35; }
-    .sub-btns { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
-
-    /* Miniaturas */
-    .thumb-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
-      gap: 8px;
-      margin-top: 10px;
-    }
-    .thumb-item {
-      position: relative;
-      aspect-ratio: 1;
-      border-radius: 8px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      background: #f1f5f9;
-      cursor: pointer;
-    }
-    .thumb-item img, .thumb-item video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .pdf-badge {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.7rem;
-      font-weight: 700;
-      color: var(--danger);
-      padding: 4px;
-      text-align: center;
-      word-break: break-word;
-    }
-    .del-mini {
-      position: absolute;
-      top: 3px;
-      right: 3px;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      border: none;
-      background: rgba(220, 38, 38, 0.9);
-      color: #fff;
-      font-size: 0.85rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
 
-    /* Lista de proyectos guardados */
-    .saved-list { margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
-    .saved-chip {
-      padding: 6px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--card);
+    .item-foto-desc {
       font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .btn-subir-foto {
+      display: inline-block;
+      background: #f9fafb;
+      border: 1px dashed #9ca3af;
+      color: #111827;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
       font-weight: 600;
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
+    }
+
+    .thumbs-grid {
+      display: flex;
+      flex-wrap: wrap;
       gap: 6px;
-    }
-    .saved-chip.active { border-color: var(--accent); background: #f0fdfa; color: var(--accent); }
-
-    /* Modal Cámara Ráfaga */
-    .cam-modal {
-      position: fixed;
-      inset: 0;
-      background: #000;
-      z-index: 100;
-      display: none;
-      flex-direction: column;
-    }
-    .cam-modal.open { display: flex; }
-    .cam-header {
-      padding: 12px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      color: #fff;
-      background: rgba(0,0,0,0.65);
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      z-index: 10;
-    }
-    .cam-video-wrap { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    #camVideo { width: 100%; height: 100%; object-fit: cover; }
-    .cam-footer {
-      padding: 18px 24px;
-      background: rgba(0,0,0,0.75);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      position: absolute;
-      bottom: 0; left: 0; right: 0;
-      z-index: 10;
-    }
-    .shutter-btn {
-      width: 68px;
-      height: 68px;
-      border-radius: 50%;
-      border: 4px solid #fff;
-      background: rgba(255,255,255,0.25);
-      cursor: pointer;
-    }
-    .shutter-btn:active { background: #fff; transform: scale(0.94); }
-    .cam-preview-box {
-      width: 54px;
-      height: 54px;
-      border-radius: 8px;
-      border: 2px solid #fff;
-      overflow: hidden;
-      position: relative;
-      background: #1e293b;
-      cursor: pointer;
-    }
-    .cam-preview-box img { width: 100%; height: 100%; object-fit: cover; }
-    .cam-count-badge {
-      position: absolute;
-      bottom: 0; right: 0;
-      background: var(--accent);
-      color: #fff;
-      font-size: 0.7rem;
-      font-weight: 700;
-      padding: 1px 5px;
+      margin-top: 8px;
     }
 
-    /* Visor Galería */
-    .viewer-modal {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.96);
-      z-index: 120;
-      display: none;
-      flex-direction: column;
-      color: #fff;
-    }
-    .viewer-modal.open { display: flex; }
-    .viewer-top {
-      padding: 12px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid rgba(255,255,255,0.12);
-    }
-    .viewer-body {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      padding: 16px;
-      overflow: hidden;
-      touch-action: pan-y;
-    }
-    .viewer-body img, .viewer-body video {
-      max-width: 100%;
-      max-height: 100%;
+    .thumb-item {
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
       border-radius: 6px;
+      border: 1px solid #d1d5db;
     }
-    .nav-arrow {
-      position: absolute;
-      top: 50%;
-      transform: translateY(-50%);
-      background: rgba(255,255,255,0.18);
-      color: #fff;
-      border: none;
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      font-size: 1.5rem;
-      cursor: pointer;
-      z-index: 5;
-    }
-    .nav-prev { left: 10px; }
-    .nav-next { right: 10px; }
 
-    /* Share bar */
-    #shareReadyBar {
-      display: none;
-      margin-top: 10px;
-      padding: 10px;
-      background: #f0fdfa;
-      border: 1px solid #99f6e4;
-      border-radius: 8px;
-      align-items: center;
+    /* Pestaña 2: Observaciones autoguardado */
+    .obs-header {
+      display: flex;
       justify-content: space-between;
-      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
     }
-    .empty-state {
-      text-align: center;
-      padding: 24px 12px;
+
+    .obs-header h3 {
+      font-size: 0.92rem;
+      font-weight: 800;
+    }
+
+    .obs-status {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    #txtObservacionesMP {
+      min-height: 150px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    .obs-hint {
+      margin-top: 6px;
+      font-size: 0.75rem;
       color: var(--muted);
-      font-size: 0.88rem;
-      background: var(--card);
-      border: 1px dashed var(--border);
-      border-radius: 10px;
     }
   </style>
 </head>
 <body>
-  <header>
+
+  <header class="topbar">
     <h1>Reportes Site MP</h1>
-    <span class="ver-badge">v16.0 Campo Pro</span>
+    <span class="badge-version">v16.1 Campo Pro</span>
   </header>
 
-  <div class="container">
-    <div class="create-box">
-      <input type="text" id="newProjectName" placeholder="Nombre de carpeta (Ej: SITE_LIMA_01)" />
-      <input type="text" id="newProjectPlace" placeholder="Ubicación manual (Ej: Piura / Puente Piedra)" />
-      <button type="button" class="btn btn-primary" id="btnCreateProject">Crear</button>
+  <!-- Bloque Crear Carpeta + Ubicación Manual y Estampar Fecha Discreto en 1 fila -->
+  <section class="card">
+    <div class="fila-crear-top">
+      <input type="text" id="inputNombreCarpeta" placeholder="Nombre de carpeta (Ej: SITE_LIMA_01)" />
+      <button type="button" class="btn-crear" onclick="crearCarpeta()">Crear</button>
     </div>
 
-    <div class="saved-list" id="savedProjectsList"></div>
+    <div class="fila-ubicacion-fecha">
+      <input type="text" id="inputUbicacionManual" placeholder="Ubicación manual (Ej: Piura / Puente Piedra)" oninput="actualizarUbicacionManual()" />
+      <label class="check-discreto" title="Estampar fecha/GPS al subir desde galería">
+        <input type="checkbox" id="chkEstamparFecha" onchange="guardarPreferenciaEstampado()" />
+        <span>Fecha/GPS</span>
+      </label>
+    </div>
+  </section>
 
-    <div id="activeProjectArea" style="display:none;">
-      <div class="project-card">
-        <div class="project-header">
-          <div class="project-title-row">
-            <span class="project-title" id="activeProjectTitle"></span>
-            <span class="pct-pill" id="projectPctBadge">0% (0/60)</span>
-            <span class="meta-pill" id="projectFilesBadge">0 arch · 0 MB</span>
-          </div>
-          <div class="project-actions">
-            <button type="button" class="btn btn-outline btn-sm" id="btnRenameProject">Editar</button>
-            <button type="button" class="btn btn-primary btn-sm" id="btnDownloadZip">Descargar ZIP + Excel</button>
-            <button type="button" class="btn btn-outline btn-sm" id="btnExportExcelAndFolder">Excel + Carpeta Fotos</button>
-            <button type="button" class="btn btn-outline btn-sm" id="btnPrepareShare">Compartir</button>
-            <button type="button" class="btn btn-danger btn-sm" id="btnDeleteProject">Eliminar</button>
-          </div>
-        </div>
+  <!-- Selector rápido de sitios -->
+  <div class="chips-carpetas" id="listaChipsSites"></div>
 
-        <div class="progress-track">
-          <div class="progress-fill" id="projectProgressBar"></div>
-        </div>
+  <!-- Tarjeta Site Activo con 4 botones en una sola línea -->
+  <section class="card" id="panelSiteActivo">
+    <div class="site-header">
+      <span class="site-titulo" id="lblSiteNombre">Ecoparque</span>
+      <span class="pill-progreso" id="lblSiteProgreso">0% (0/60)</span>
+      <span class="pill-archivos" id="lblSiteArchivos">0 arch · 0.0 MB</span>
+    </div>
 
-        <div class="project-options">
-          <label class="toggle-label">
-            <input type="checkbox" id="chkWatermarkUpload" />
-            Estampar fecha/GPS al subir desde galería
-          </label>
-          <span id="projectLocationLabel">Ubicación: Automática</span>
-        </div>
+    <!-- 4 Botones en 1 sola línea: Editar | DESCARGAR Zip | CONPARTIR | Eliminar -->
+    <div class="barra-acciones-4">
+      <button type="button" class="btn-4 btn-editar" onclick="editarNombreSite()">Editar</button>
+      <button type="button" class="btn-4 btn-zip" onclick="descargarZipCompleto()">DESCARGAR Zip</button>
+      <button type="button" class="btn-4 btn-compartir" onclick="compartirZipCompleto()">CONPARTIR</button>
+      <button type="button" class="btn-4 btn-eliminar" onclick="eliminarSiteActivo()">Eliminar</button>
+    </div>
 
-        <div id="shareReadyBar">
-          <span style="font-size:0.82rem; font-weight:600; color:#0f766e;" id="shareFileNameText">ZIP listo</span>
-          <button type="button" class="btn btn-primary btn-sm" id="btnTriggerNativeShare">Enviar ahora</button>
-        </div>
+    <div class="barra-progreso-wrap">
+      <div class="barra-progreso-fill" id="barraProgresoFill"></div>
+    </div>
+    <div class="meta-ubicacion">Ubicación: <strong id="lblUbicacionActual">No definida</strong></div>
+  </section>
+
+  <!-- Buscador y filtros -->
+  <section class="card">
+    <div class="fila-buscar">
+      <input type="text" id="inputBuscarSeccion" placeholder="Buscar carpeta en todas las secciones..." oninput="renderizarSecciones()" />
+      <button type="button" class="btn-limpiar" onclick="limpiarBusqueda()">Limpiar</button>
+    </div>
+    <div class="filtros-pills">
+      <button type="button" class="pill-filtro activo" id="filtroTodas" onclick="setFiltro('todas')">Todas</button>
+      <button type="button" class="pill-filtro" id="filtroPendientes" onclick="setFiltro('pendientes')">Pendientes</button>
+      <button type="button" class="pill-filtro" id="filtroCompletas" onclick="setFiltro('completas')">Completas / N.A.</button>
+    </div>
+  </section>
+
+  <!-- Pestañas -->
+  <nav class="tabs-nav">
+    <button type="button" class="tab-btn activo" data-tab="tab1" onclick="cambiarTab('tab1', this)">1. F17-CARPETA<br>DE FOTOS</button>
+    <button type="button" class="tab-btn" data-tab="tab2" onclick="cambiarTab('tab2', this)">2. FORMATOS<br>MP</button>
+    <button type="button" class="tab-btn" data-tab="tab3" onclick="cambiarTab('tab3', this)">3. MANTENIMIENTO<br>PREVENTIVO</button>
+  </nav>
+
+  <!-- PESTAÑA 1: F17-CARPETA DE FOTOS -->
+  <main id="tab1" class="tab-panel activo">
+    <div id="contenedorSeccionesF17"></div>
+  </main>
+
+  <!-- PESTAÑA 2: FORMATOS MP (Con cuadro de Observaciones Autoguardado) -->
+  <main id="tab2" class="tab-panel">
+    <div class="card">
+      <div class="obs-header">
+        <h3>Observaciones del Mantenimiento (MP)</h3>
+        <span class="obs-status" id="lblEstadoObs">Autoguardado listo</span>
       </div>
-
-      <div class="filter-bar">
-        <div class="search-row">
-          <input type="search" id="searchFoldersInput" placeholder="Buscar carpeta en todas las secciones (ej. pozos, tablero, 30°)..." />
-          <button type="button" class="btn btn-outline btn-sm" id="btnClearSearch">Limpiar</button>
-        </div>
-        <div class="filter-pills">
-          <button type="button" class="filter-chip active" data-filter="all">Todas (60)</button>
-          <button type="button" class="filter-chip" data-filter="pending">Pendientes</button>
-          <button type="button" class="filter-chip" data-filter="done">Completas / N.A.</button>
-        </div>
-      </div>
-
-      <div class="tabs" id="mainTabs">
-        <button type="button" class="tab-btn active" data-tab="f17">1. F17-CARPETA DE FOTOS</button>
-        <button type="button" class="tab-btn" data-tab="formatos">2. FORMATOS MP</button>
-        <button type="button" class="tab-btn" data-tab="mp">3. MANTENIMIENTO PREVENTIVO</button>
-      </div>
-
-      <div id="subfoldersContainer"></div>
+      <textarea
+        id="txtObservacionesMP"
+        placeholder="Escribe aquí todas las observaciones técnicas del site. Se guardan automáticamente y se incluirán en un archivo .txt dentro del ZIP..."
+        oninput="autoguardarObservaciones()"
+      ></textarea>
+      <p class="obs-hint">Al presionar <strong>DESCARGAR Zip</strong>, se empaquetará la carpeta de fotos, el archivo Excel y el bloc de notas <code>OBSERVACIONES.txt</code>.</p>
     </div>
-  </div>
 
-  <!-- Input oculto para subir archivos -->
-  <input type="file" id="fileUploadInput" multiple style="display:none;" />
+    <div class="card">
+      <h3 style="font-size:0.92rem; margin-bottom:6px;">Checklist Formatos MP</h3>
+      <p style="font-size:0.82rem; color:var(--muted);">Los datos y observaciones registradas se exportan automáticamente al generar el Excel y el paquete ZIP.</p>
+    </div>
+  </main>
 
-  <!-- Modal Cámara -->
-  <div class="cam-modal" id="camModal">
-    <div class="cam-header">
-      <span id="camSubTitle" style="font-size:0.85rem; font-weight:600; max-width:65%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></span>
-      <div style="display:flex; gap:6px;">
-        <button type="button" class="btn btn-outline btn-sm" id="btnSwitchCam" title="Cambiar cámara">Girar</button>
-        <button type="button" class="btn btn-outline btn-sm" id="btnCloseCam">Cerrar</button>
-      </div>
+  <!-- PESTAÑA 3: MANTENIMIENTO PREVENTIVO -->
+  <main id="tab3" class="tab-panel">
+    <div class="card">
+      <h3 style="font-size:0.92rem; margin-bottom:6px;">3. Mantenimiento Preventivo</h3>
+      <p style="font-size:0.82rem; color:var(--muted);">Control de actividades preventivas en torre, pozo a tierra, energía y perímetro.</p>
     </div>
-    <div class="cam-video-wrap">
-      <video id="camVideo" autoplay playsinline></video>
-    </div>
-    <div class="cam-footer">
-      <div class="cam-preview-box" id="camLastPreview">
-        <img id="camLastImg" style="display:none;" alt="Última captura" />
-        <span class="cam-count-badge" id="camSessionCount">0</span>
-      </div>
-      <button type="button" class="shutter-btn" id="btnShutter" title="Tomar foto"></button>
-      <div style="width:54px; text-align:right; color:#fff; font-size:0.72rem; opacity:0.85;" id="camGpsBadge">GPS...</div>
-    </div>
-  </div>
+  </main>
 
-  <!-- Visor de fotos -->
-  <div class="viewer-modal" id="viewerModal">
-    <div class="viewer-top">
-      <span id="viewerCounter" style="font-size:0.88rem; font-weight:600;">1 / 1</span>
-      <div style="display:flex; gap:8px;">
-        <button type="button" class="btn btn-danger btn-sm" id="btnViewerDelete">Eliminar</button>
-        <button type="button" class="btn btn-outline btn-sm" id="btnCloseViewer">Cerrar</button>
-      </div>
-    </div>
-    <div class="viewer-body" id="viewerTouchArea">
-      <button type="button" class="nav-arrow nav-prev" id="btnPrevPhoto">‹</button>
-      <div id="viewerContent" style="display:flex; align-items:center; justify-content:center; width:100%; height:100%;"></div>
-      <button type="button" class="nav-arrow nav-next" id="btnNextPhoto">›</button>
-    </div>
-  </div>
-
-  <script src="app.js"></script>
   <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch((err) => {
-        console.warn('Error al registrar Service Worker:', err);
+    const SECCIONES_BASE = [
+      { id: 1, nombre: "1. Caminos", desc: "Fotos caminos, calles desde custodia hacia site, incluye caminata hacia cerro" },
+      { id: 2, nombre: "2. Panorámica del Site", desc: "Vista general externa del recinto, cerco perimétrico y acceso principal" },
+      { id: 3, nombre: "3. Torre y Estructura", desc: "Cimentación, tramos de torre, escalerilla, línea de vida y pararrayos" },
+      { id: 4, nombre: "4. Sistema Puesta a Tierra", desc: "Pozos a tierra, barras equipotenciales, bajantes y medición de ohmiaje" },
+      { id: 5, nombre: "5. Equipos y Gabinetes", desc: "Rectificadores, baterías, tableros eléctricos y limpieza interna/externa" }
+    ];
+
+    let estadoApp = JSON.parse(localStorage.getItem("reportes_site_mp_v16") || "null") || {
+      sites: {
+        "Tallanes": { ubicacion: "Piura", observaciones: "", fotos: {} },
+        "Paccha": { ubicacion: "Piura", observaciones: "", fotos: {} },
+        "Ecoparque": { ubicacion: "Cusco", observaciones: "", fotos: {} }
+      },
+      siteActivo: "Ecoparque",
+      estamparFecha: false
+    };
+
+    let filtroActual = "todas";
+
+    function guardarEstado() {
+      // Guardar metadatos en localStorage (sin saturar con blobs pesados si hay muchos)
+      const copiaSegura = {
+        siteActivo: estadoApp.siteActivo,
+        estamparFecha: estadoApp.estamparFecha,
+        sites: {}
+      };
+      for (const [nombre, data] of Object.entries(estadoApp.sites)) {
+        copiaSegura.sites[nombre] = {
+          ubicacion: data.ubicacion || "",
+          observaciones: data.observaciones || "",
+          fotos: {} // Las fotos en sesión se mantienen en memoria; aquí guardamos estructura
+        };
+      }
+      localStorage.setItem("reportes_site_mp_v16", JSON.stringify(copiaSegura));
+    }
+
+    function inicializar() {
+      document.getElementById("chkEstamparFecha").checked = !!estadoApp.estamparFecha;
+      renderizarChips();
+      cargarSiteActivo();
+    }
+
+    function renderizarChips() {
+      const cont = document.getElementById("listaChipsSites");
+      cont.innerHTML = "";
+      Object.keys(estadoApp.sites).forEach(nombre => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip-site" + (nombre === estadoApp.siteActivo ? " activo" : "");
+        btn.textContent = nombre;
+        btn.onclick = () => {
+          estadoApp.siteActivo = nombre;
+          guardarEstado();
+          renderizarChips();
+          cargarSiteActivo();
+        };
+        cont.appendChild(btn);
       });
     }
+
+    function cargarSiteActivo() {
+      const site = estadoApp.sites[estadoApp.siteActivo];
+      if (!site) return;
+
+      document.getElementById("lblSiteNombre").textContent = estadoApp.siteActivo;
+      document.getElementById("inputUbicacionManual").value = site.ubicacion || "";
+      document.getElementById("lblUbicacionActual").textContent = site.ubicacion || "No definida";
+      document.getElementById("txtObservacionesMP").value = site.observaciones || "";
+      document.getElementById("lblEstadoObs").textContent = site.observaciones ? "Guardado ✓" : "Autoguardado listo";
+
+      actualizarContadores();
+      renderizarSecciones();
+    }
+
+    function crearCarpeta() {
+      const inp = document.getElementById("inputNombreCarpeta");
+      const nombre = inp.value.trim();
+      if (!nombre) {
+        alert("Ingresa un nombre de carpeta.");
+        return;
+      }
+      const ubic = document.getElementById("inputUbicacionManual").value.trim();
+      if (!estadoApp.sites[nombre]) {
+        estadoApp.sites[nombre] = { ubicacion: ubic, observaciones: "", fotos: {} };
+      }
+      estadoApp.siteActivo = nombre;
+      inp.value = "";
+      guardarEstado();
+      renderizarChips();
+      cargarSiteActivo();
+    }
+
+    function actualizarUbicacionManual() {
+      const ubic = document.getElementById("inputUbicacionManual").value.trim();
+      const site = estadoApp.sites[estadoApp.siteActivo];
+      if (site) {
+        site.ubicacion = ubic;
+        document.getElementById("lblUbicacionActual").textContent = ubic || "No definida";
+        guardarEstado();
+      }
+    }
+
+    function guardarPreferenciaEstampado() {
+      estadoApp.estamparFecha = document.getElementById("chkEstamparFecha").checked;
+      guardarEstado();
+    }
+
+    function editarNombreSite() {
+      const actual = estadoApp.siteActivo;
+      const nuevo = prompt("Nuevo nombre para la carpeta:", actual);
+      if (!nuevo || !nuevo.trim() || nuevo.trim() === actual) return;
+      const limpio = nuevo.trim();
+      estadoApp.sites[limpio] = estadoApp.sites[actual];
+      delete estadoApp.sites[actual];
+      estadoApp.siteActivo = limpio;
+      guardarEstado();
+      renderizarChips();
+      cargarSiteActivo();
+    }
+
+    function eliminarSiteActivo() {
+      const keys = Object.keys(estadoApp.sites);
+      if (keys.length <= 1) {
+        alert("Debe existir al menos una carpeta activa.");
+        return;
+      }
+      if (!confirm(`¿Eliminar la carpeta "${estadoApp.siteActivo}" y sus datos?`)) return;
+      delete estadoApp.sites[estadoApp.siteActivo];
+      estadoApp.siteActivo = Object.keys(estadoApp.sites)[0];
+      guardarEstado();
+      renderizarChips();
+      cargarSiteActivo();
+    }
+
+    function autoguardarObservaciones() {
+      const site = estadoApp.sites[estadoApp.siteActivo];
+      if (!site) return;
+      site.observaciones = document.getElementById("txtObservacionesMP").value;
+      document.getElementById("lblEstadoObs").textContent = "Guardado ✓";
+      guardarEstado();
+    }
+
+    function cambiarTab(tabId, btn) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("activo"));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("activo"));
+      btn.classList.add("activo");
+      document.getElementById(tabId).classList.add("activo");
+    }
+
+    function setFiltro(tipo) {
+      filtroActual = tipo;
+      document.querySelectorAll(".pill-filtro").forEach(p => p.classList.remove("activo"));
+      if (tipo === "todas") document.getElementById("filtroTodas").classList.add("activo");
+      if (tipo === "pendientes") document.getElementById("filtroPendientes").classList.add("activo");
+      if (tipo === "completas") document.getElementById("filtroCompletas").classList.add("activo");
+      renderizarSecciones();
+    }
+
+    function limpiarBusqueda() {
+      document.getElementById("inputBuscarSeccion").value = "";
+      renderizarSecciones();
+    }
+
+    function renderizarSecciones() {
+      const cont = document.getElementById("contenedorSeccionesF17");
+      const query = document.getElementById("inputBuscarSeccion").value.toLowerCase().trim();
+      const site = estadoApp.sites[estadoApp.siteActivo];
+      cont.innerHTML = "";
+
+      SECCIONES_BASE.forEach(sec => {
+        const listaFotos = (site.fotos && site.fotos[sec.id]) ? site.fotos[sec.id] : [];
+        const coincideTexto = !query || sec.nombre.toLowerCase().includes(query) || sec.desc.toLowerCase().includes(query);
+        const coincideFiltro =
+          filtroActual === "todas" ||
+          (filtroActual === "pendientes" && listaFotos.length === 0) ||
+          (filtroActual === "completas" && listaFotos.length > 0);
+
+        if (!coincideTexto || !coincideFiltro) return;
+
+        const div = document.createElement("div");
+        div.className = "item-foto-card";
+        div.innerHTML = `
+          <div class="item-foto-top">
+            <span class="item-foto-titulo">${sec.nombre}</span>
+            <span class="badge-count">${listaFotos.length} archivo(s)</span>
+          </div>
+          <p class="item-foto-desc">${sec.desc}</p>
+          <label class="btn-subir-foto">
+            + Agregar fotos
+            <input type="file" accept="image/*" multiple style="display:none" onchange="subirFotos(${sec.id}, this.files)" />
+          </label>
+          <div class="thumbs-grid" id="thumbs-${sec.id}"></div>
+        `;
+        cont.appendChild(div);
+
+        const thumbsDiv = div.querySelector(`#thumbs-${sec.id}`);
+        listaFotos.forEach(f => {
+          const img = document.createElement("img");
+          img.src = f.dataUrl;
+          img.className = "thumb-item";
+          thumbsDiv.appendChild(img);
+        });
+      });
+    }
+
+    async function subirFotos(secId, files) {
+      if (!files || !files.length) return;
+      const site = estadoApp.sites[estadoApp.siteActivo];
+      if (!site.fotos) site.fotos = {};
+      if (!site.fotos[secId]) site.fotos[secId] = [];
+
+      for (const file of files) {
+        const procesada = await procesarImagen(file, estadoApp.estamparFecha, site.ubicacion);
+        site.fotos[secId].push(procesada);
+      }
+      actualizarContadores();
+      renderizarSecciones();
+    }
+
+    function procesarImagen(file, estampar, ubicacion) {
+      return new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0);
+
+            if (estampar) {
+              const fechaStr = new Date().toLocaleString("es-PE");
+              const texto = `${fechaStr} | ${ubicacion || estadoApp.siteActivo}`;
+              const fontSize = Math.max(18, Math.round(img.width * 0.025));
+              ctx.font = `bold ${fontSize}px sans-serif`;
+              ctx.fillStyle = "rgba(0,0,0,0.55)";
+              ctx.fillRect(10, img.height - fontSize * 2.2, ctx.measureText(texto).width + 24, fontSize * 1.7);
+              ctx.fillStyle = "#ffffff";
+              ctx.fillText(texto, 22, img.height - fontSize * 0.95);
+            }
+
+            canvas.toBlob(blob => {
+              resolve({
+                nombre: file.name,
+                blob: blob,
+                dataUrl: canvas.toDataURL("image/jpeg", 0.85),
+                size: blob ? blob.size : file.size
+              });
+            }, "image/jpeg", 0.85);
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function actualizarContadores() {
+      const site = estadoApp.sites[estadoApp.siteActivo];
+      let totalArchivos = 0;
+      let totalBytes = 0;
+      let seccionesCompletas = 0;
+
+      SECCIONES_BASE.forEach(sec => {
+        const arr = (site.fotos && site.fotos[sec.id]) ? site.fotos[sec.id] : [];
+        if (arr.length > 0) seccionesCompletas++;
+        arr.forEach(f => {
+          totalArchivos++;
+          totalBytes += f.size || 0;
+        });
+      });
+
+      const pct = Math.round((seccionesCompletas / SECCIONES_BASE.length) * 100);
+      const mb = (totalBytes / (1024 * 1024)).toFixed(1);
+
+      document.getElementById("lblSiteProgreso").textContent = `${pct}% (${seccionesCompletas}/${SECCIONES_BASE.length})`;
+      document.getElementById("lblSiteArchivos").textContent = `${totalArchivos} arch · ${mb} MB`;
+      document.getElementById("barraProgresoFill").style.width = `${pct}%`;
+    }
+
+    function generarExcelBuffer(siteName, siteData) {
+      if (typeof XLSX === "undefined") return null;
+      const filas = [
+        ["REPORTE MANTENIMIENTO PREVENTIVO - SITE MP"],
+        ["Site / Carpeta", siteName],
+        ["Ubicación", siteData.ubicacion || "No definida"],
+        ["Fecha de exportación", new Date().toLocaleString("es-PE")],
+        [],
+        ["Ítem", "Sección", "Cantidad de Fotos", "Estado"],
+        ...SECCIONES_BASE.map(sec => {
+          const count = (siteData.fotos && siteData.fotos[sec.id]) ? siteData.fotos[sec.id].length : 0;
+          return [sec.id, sec.nombre, count, count > 0 ? "COMPLETO" : "PENDIENTE"];
+        }),
+        [],
+        ["OBSERVACIONES GENERALES"],
+        [siteData.observaciones || "Sin observaciones registradas."]
+      ];
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(filas);
+      XLSX.utils.book_append_sheet(wb, ws, "Reporte_MP");
+      return XLSX.write(wb, { bookType: "xlsx", type: "array" });
+    }
+
+    function generarTextoObservaciones(siteName, siteData) {
+      return [
+        "============================================================",
+        "OBSERVACIONES DE MANTENIMIENTO PREVENTIVO (FORMATOS MP)",
+        "============================================================",
+        `Site / Carpeta : ${siteName}`,
+        `Ubicación      : ${siteData.ubicacion || "No especificada"}`,
+        `Fecha          : ${new Date().toLocaleString("es-PE")}`,
+        "------------------------------------------------------------",
+        "",
+        (siteData.observaciones || "").trim() || "Sin observaciones registradas.",
+        ""
+      ].join("
+");
+    }
+
+    async function construirZipBlob() {
+      if (typeof JSZip === "undefined") {
+        alert("No se pudo cargar JSZip. Verifica tu conexión o incluye jszip.min.js localmente.");
+        return null;
+      }
+
+      const siteName = estadoApp.siteActivo;
+      const siteSlug = siteName.replace(/\s+/g, "_");
+      const siteData = estadoApp.sites[siteName];
+      const zip = new JSZip();
+
+      // 1. Carpeta de fotos F17
+      const carpetaFotos = zip.folder("F17-CARPETA_DE_FOTOS");
+      SECCIONES_BASE.forEach(sec => {
+        const arr = (siteData.fotos && siteData.fotos[sec.id]) ? siteData.fotos[sec.id] : [];
+        if (arr.length > 0) {
+          const subCarpeta = carpetaFotos.folder(sec.nombre.replace(/[^\w\s-]/g, "").trim());
+          arr.forEach((foto, idx) => {
+            if (foto.blob) {
+              subCarpeta.file(`${String(idx + 1).padStart(2, "0")}_${foto.nombre}`, foto.blob);
+            }
+          });
+        }
+      });
+
+      // 2. Archivo Excel
+      const excelBuffer = generarExcelBuffer(siteName, siteData);
+      if (excelBuffer) {
+        zip.file(`${siteSlug}_REPORTE_MP.xlsx`, excelBuffer);
+      }
+
+      // 3. Bloc de notas (.txt) con observaciones de la Pestaña 2
+      const txtObs = generarTextoObservaciones(siteName, siteData);
+      zip.file(`OBSERVACIONES_${siteSlug}.txt`, txtObs);
+
+      const blob = await zip.generateAsync({ type: "blob" });
+      return { blob, filename: `${siteSlug}_MP_COMPLETO.zip` };
+    }
+
+    async function descargarZipCompleto() {
+      const resultado = await construirZipBlob();
+      if (!resultado) return;
+
+      const url = URL.createObjectURL(resultado.blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = resultado.filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    async function compartirZipCompleto() {
+      const resultado = await construirZipBlob();
+      if (!resultado) return;
+
+      const archivo = new File([resultado.blob], resultado.filename, { type: "application/zip" });
+      if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+        try {
+          await navigator.share({
+            title: `Reporte MP - ${estadoApp.siteActivo}`,
+            text: `Adjunto paquete ZIP con fotos, Excel y observaciones de ${estadoApp.siteActivo}.`,
+            files: [archivo]
+          });
+        } catch (err) {
+          console.log("Compartir cancelado o no completado:", err);
+        }
+      } else {
+        alert("Tu navegador no soporta compartir archivos directamente. Se iniciará la descarga del ZIP.");
+        descargarZipCompleto();
+      }
+    }
+
+    inicializar();
   </script>
 </body>
 </html>
