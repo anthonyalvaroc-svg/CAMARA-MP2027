@@ -1,4 +1,4 @@
-const CACHE_NAME = 'reportes-site-v16.2-campo-pro';
+const CACHE_NAME = 'reportes-site-v16.3-campo-pro';
 const ASSETS = [
   './',
   './index.html',

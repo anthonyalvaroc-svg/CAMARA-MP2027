@@ -143,28 +143,74 @@
     }
     .project-options {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       padding-top: 8px;
       margin-top: 8px;
       border-top: 1px solid var(--border);
-      font-size: 0.8rem;
+      font-size: 0.76rem;
       color: var(--muted);
+      overflow: hidden;
     }
     .toggle-label {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       cursor: pointer;
       font-weight: 600;
       color: var(--text);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    #projectLocationLabel {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: right;
+      min-width: 0;
+      flex: 1;
     }
     .project-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
+      display: grid;
+      grid-template-columns: auto 1fr auto auto;
+      gap: 5px;
+      width: 100%;
+    }
+    .project-actions .btn-sm {
+      padding: 7px 8px;
+      font-size: 0.76rem;
+      white-space: nowrap;
+    }
+    .obs-box-wrap {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+    .obs-box-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+    .obs-textarea {
+      width: 100%;
+      min-height: 92px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      background: #f8fafc;
+      color: var(--text);
+      resize: vertical;
+      outline: none;
+      line-height: 1.4;
+    }
+    .obs-textarea:focus {
+      border-color: var(--accent);
+      background: #fff;
     }
 
     /* Buscador y Filtros */
@@ -491,7 +537,7 @@
 <body>
   <header>
     <h1>Reportes Site MP</h1>
-    <span class="ver-badge">v16.2 Campo Pro</span>
+    <span class="ver-badge">v16.3 Campo Pro</span>
   </header>
 
   <div class="container">
@@ -514,7 +560,6 @@
           <div class="project-actions">
             <button type="button" class="btn btn-outline btn-sm" id="btnRenameProject">Editar</button>
             <button type="button" class="btn btn-primary btn-sm" id="btnDownloadZip">Descargar ZIP + Excel</button>
-            <button type="button" class="btn btn-outline btn-sm" id="btnExportExcelAndFolder">Excel + Carpeta Fotos</button>
             <button type="button" class="btn btn-outline btn-sm" id="btnPrepareShare">Compartir</button>
             <button type="button" class="btn btn-danger btn-sm" id="btnDeleteProject">Eliminar</button>
           </div>
@@ -525,11 +570,11 @@
         </div>
 
         <div class="project-options">
-          <label class="toggle-label">
+          <label class="toggle-label" title="Estampar fecha y GPS al subir fotos desde galería">
             <input type="checkbox" id="chkWatermarkUpload" />
-            Estampar fecha/GPS al subir desde galería
+            Estampar fecha/GPS
           </label>
-          <span id="projectLocationLabel">Ubicación: Automática</span>
+          <span id="projectLocationLabel">Ubicación: GPS automático</span>
         </div>
 
         <div id="shareReadyBar">

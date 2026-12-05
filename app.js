@@ -362,9 +362,11 @@ function updateProgressUI() {
     filesBadge.textContent = `${currentFiles.length} arch · ${totalMB} MB`;
   }
   if (locLabel) {
-    locLabel.textContent = proj.manualPlace && proj.manualPlace.trim()
-      ? `Ubicación: ${proj.manualPlace.trim()}`
-      : "Ubicación: GPS automático";
+    const placeVal = proj.manualPlace && proj.manualPlace.trim()
+      ? proj.manualPlace.trim()
+      : "GPS automático";
+    locLabel.textContent = `Ubicación: ${placeVal}`;
+    locLabel.title = `Ubicación: ${placeVal}`;
   }
 
   bar.style.width = `${pct}%`;
@@ -590,6 +592,36 @@ function renderSubfolders() {
     card.appendChild(descDiv);
     card.appendChild(btnsDiv);
     card.appendChild(grid);
+
+    if (sub.id === "fmt_01") {
+      const obsWrap = document.createElement("div");
+      obsWrap.className = "obs-box-wrap";
+
+      const obsLabel = document.createElement("label");
+      obsLabel.className = "obs-box-label";
+      obsLabel.setAttribute("for", "txtFormatosObservaciones");
+      obsLabel.textContent = "Observaciones del sitio (se guarda en bloc de notas .txt al comprimir):";
+
+      const obsArea = document.createElement("textarea");
+      obsArea.id = "txtFormatosObservaciones";
+      obsArea.className = "obs-textarea";
+      obsArea.placeholder = "Escribe aquí todas las observaciones encontradas en el sitio, pendientes, materiales o detalles para el informe...";
+      obsArea.value = (proj && typeof proj.observations === "string") ? proj.observations : "";
+      obsArea.oninput = async (e) => {
+        if (!proj) return;
+        proj.observations = e.target.value;
+        try {
+          await dbSaveProject(proj);
+        } catch (err) {
+          console.warn("No se pudo guardar observaciones:", err);
+        }
+      };
+
+      obsWrap.appendChild(obsLabel);
+      obsWrap.appendChild(obsArea);
+      card.appendChild(obsWrap);
+    }
+
     container.appendChild(card);
   });
 }
@@ -847,6 +879,7 @@ async function buildProjectZip(onProgress) {
     site: proj.name,
     ubicacion: getEffectivePlaceLabel(),
     coordenadas_gps: currentCoords,
+    observaciones: (proj.observations || "").trim(),
     fecha_exportacion: new Date().toISOString(),
     total_archivos: currentFiles.length,
     carpetas: []
@@ -917,6 +950,21 @@ async function buildProjectZip(onProgress) {
   const excelFileName = `F08_F09_F10_F12_${proj.name}.xls`;
   root.file(excelFileName, excelBlob);
 
+  // Genera el bloc de notas (.txt) con todas las observaciones junto a las carpetas y el Excel
+  const obsRawText = (proj.observations && proj.observations.trim()) ? proj.observations.trim() : "Sin observaciones registradas.";
+  const obsTxtContent = [
+    `REPORTE DE OBSERVACIONES - ${proj.name}`,
+    `Ubicación: ${getEffectivePlaceLabel()}`,
+    `Coordenadas GPS: ${currentCoords || "N/A"}`,
+    `Fecha de exportación: ${new Date().toLocaleString("es-PE")}`,
+    `============================================================`,
+    ``,
+    obsRawText,
+    ``
+  ].join("\r\n");
+  const obsTxtFileName = `OBSERVACIONES_${proj.name}.txt`;
+  root.file(obsTxtFileName, new Blob(["\ufeff" + obsTxtContent], { type: "text/plain;charset=utf-8" }));
+
   summary.fotos_usadas_excel = {
     carpeta: usedPhotosFolderName,
     archivo_excel: excelFileName,
@@ -947,7 +995,7 @@ document.getElementById("btnCreateProject").onclick = async () => {
   const manualPlace = placeInput ? placeInput.value.trim() : "";
   if (!name) return alert("Escribe un nombre para la carpeta principal.");
   try {
-    const proj = { id: "proj_" + Date.now(), name, manualPlace, naFolders: [] };
+    const proj = { id: "proj_" + Date.now(), name, manualPlace, observations: "", naFolders: [] };
     await dbSaveProject(proj);
     projects.push(proj);
     input.value = "";
@@ -1385,69 +1433,4 @@ async function buildExcelWithEmbeddedPhotos(proj, matchedSlots) {
 </html>`;
 
   return new Blob(["\ufeff" + mhtmlExcel], { type: "application/vnd.ms-excel;charset=utf-8" });
-}
-
-// Botón dedicado: Genera el Excel y crea una carpeta local copiando todas las fotos usadas
-const btnExportExcelAndFolder = document.getElementById("btnExportExcelAndFolder");
-if (btnExportExcelAndFolder) {
-  btnExportExcelAndFolder.onclick = async () => {
-    const proj = projects.find((p) => p.id === activeProjectId);
-    if (!proj) return;
-
-    btnExportExcelAndFolder.disabled = true;
-    btnExportExcelAndFolder.textContent = "Generando...";
-    try {
-      const matchedSlots = selectUsedPhotosForExcelReport(currentFiles);
-      const excelBlob = await buildExcelWithEmbeddedPhotos(proj, matchedSlots);
-      const excelFileName = `F08_F09_F10_F12_${proj.name}.xls`;
-
-      // Si el navegador soporta File System Access API (Chrome/Edge escritorio), crea la carpeta real en disco
-      if (window.showDirectoryPicker) {
-        const baseDir = await window.showDirectoryPicker({ mode: "readwrite" });
-        const siteDir = await baseDir.getDirectoryHandle(`REPORTE_${proj.name}`, { create: true });
-
-        // Guardar archivo Excel
-        const excelHandle = await siteDir.getFileHandle(excelFileName, { create: true });
-        const excelWritable = await excelHandle.createWritable();
-        await excelWritable.write(excelBlob);
-        await excelWritable.close();
-
-        // Crear subcarpeta copiando todas las fotos usadas en el informe Excel
-        const usedDir = await siteDir.getDirectoryHandle(`FOTOS_USADAS_${proj.name}`, { create: true });
-        for (const item of matchedSlots) {
-          const photoHandle = await usedDir.getFileHandle(item.copiedFileName, { create: true });
-          const photoWritable = await photoHandle.createWritable();
-          await photoWritable.write(item.fileRec.blob);
-          await photoWritable.close();
-        }
-
-        alert(`Listo: Se generó "${excelFileName}" y la carpeta "FOTOS_USADAS_${proj.name}" con ${matchedSlots.length} fotos copiadas.`);
-      } else {
-        // Fallback móvil/otros navegadores: descarga el Excel + ZIP con la carpeta de fotos usadas
-        const excelUrl = URL.createObjectURL(excelBlob);
-        const a = document.createElement("a");
-        a.href = excelUrl;
-        a.download = excelFileName;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(excelUrl), 10000);
-
-        const res = await buildProjectZip();
-        if (res) {
-          const zipUrl = URL.createObjectURL(res.blob);
-          const a2 = document.createElement("a");
-          a2.href = zipUrl;
-          a2.download = res.fileName;
-          a2.click();
-          setTimeout(() => URL.revokeObjectURL(zipUrl), 10000);
-        }
-      }
-    } catch (err) {
-      if (err && err.name !== "AbortError") {
-        alert("Error al generar Excel y carpeta de fotos: " + err.message);
-      }
-    } finally {
-      btnExportExcelAndFolder.disabled = false;
-      btnExportExcelAndFolder.textContent = "Excel + Carpeta Fotos";
-    }
-  };
 }
