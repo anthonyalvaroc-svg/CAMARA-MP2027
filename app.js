@@ -249,23 +249,21 @@ let preparedZipBlob = null;
 let preparedZipName = "";
 let obsSaveTimer = null;
 
-// Preferencia global de Sello GPS
+// Preferencia global de Sello GPS (controlada únicamente desde la pantalla principal)
 const chkGlobalWatermark = document.getElementById("chkGlobalWatermark");
-const chkWatermarkActive = document.getElementById("chkWatermarkActive");
 
 const savedWatermarkPref = localStorage.getItem("applyGpsWatermark");
 const initialWatermarkState = savedWatermarkPref === null ? true : savedWatermarkPref === "true";
-chkGlobalWatermark.checked = initialWatermarkState;
-chkWatermarkActive.checked = initialWatermarkState;
-
-function syncWatermarkPref(checked) {
-  chkGlobalWatermark.checked = checked;
-  chkWatermarkActive.checked = checked;
-  localStorage.setItem("applyGpsWatermark", String(checked));
+if (chkGlobalWatermark) {
+  chkGlobalWatermark.checked = initialWatermarkState;
+  chkGlobalWatermark.onchange = (e) => {
+    localStorage.setItem("applyGpsWatermark", String(e.target.checked));
+  };
 }
 
-chkGlobalWatermark.onchange = (e) => syncWatermarkPref(e.target.checked);
-chkWatermarkActive.onchange = (e) => syncWatermarkPref(e.target.checked);
+function isWatermarkEnabled() {
+  return chkGlobalWatermark ? chkGlobalWatermark.checked : true;
+}
 
 // GPS y caché de lugar
 let currentCoords = localStorage.getItem("lastGpsCoords") || "GPS no disponible";
@@ -872,7 +870,7 @@ async function captureFromCamera() {
 
   const targetSub = camSubObj;
   const targetProjId = activeProjectId;
-  const applyWatermark = chkWatermarkActive.checked;
+  const applyWatermark = isWatermarkEnabled();
 
   const tempCanvas = document.createElement("canvas");
   tempCanvas.width = video.videoWidth;
@@ -940,7 +938,7 @@ document.getElementById("fileUploadInput").onchange = async (e) => {
   if (!files.length || !uploadTargetSubId) return;
 
   const isHighRes = uploadTargetSubId === "f17_15";
-  const applyWatermarkOnUpload = chkWatermarkActive.checked;
+  const applyWatermarkOnUpload = isWatermarkEnabled();
 
   for (const file of files) {
     try {
