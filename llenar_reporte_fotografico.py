@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Automatización de Reporte Fotográfico (F08M, F09M, F10M, F12M) - v3
-Adaptado a la estructura oficial de carpetas de campo MP 2026 (Bloque 1: 1..30 y Bloque 2: 1..29)
+Adaptado a la estructura oficial de carpetas de campo MP 2026 (1. F17: 1..29, 2. FORMATOS MP y 3. MP: 1..30)
 y archivos de fotos nombrados como: <Nombre_del_Site>_<correlativo>.jpg (ej. LI_General_Astoy_01.jpg).
 
 Funcionalidades:
@@ -44,155 +44,155 @@ from openpyxl.utils import column_index_from_string
 MAPA_FOTOS = {
     # ===================== HOJA: F08M-Mant Prev  =====================
     "F08_FOTO_01_ACCESO": (
-        "F08M-Mant Prev ", "C36:H36",
+        "F08M-Mant Prev", "C36:H36",
         ["4 accesos puertas", "1 caminos", "accesos", "caminos"], 0
     ),
     "F08_FOTO_02_PANORAMICA": (
-        "F08M-Mant Prev ", "J36:O36",
+        "F08M-Mant Prev", "J36:O36",
         ["12 vista panoramica de torre", "vista panoramica de torre", "2 altura de torre"], 0
     ),
     "F08_FOTO_03_GPS": (
-        "F08M-Mant Prev ", "C40:H40",
+        "F08M-Mant Prev", "C40:H40",
         ["18 gps", "gps"], 0
     ),
     "F08_FOTO_04_CONCERTINA": (
-        "F08M-Mant Prev ", "J40:O40",
+        "F08M-Mant Prev", "J40:O40",
         ["23 vista de concertina", "concertina"], 0
     ),
     "F08_FOTO_05_PUERTA": (
-        "F08M-Mant Prev ", "C44:H44",
+        "F08M-Mant Prev", "C44:H44",
         ["4 accesos puertas", "accesos puertas"], 1
     ),
     "F08_FOTO_06_LLAVE_CHAPA": (
-        "F08M-Mant Prev ", "J44:O44",
+        "F08M-Mant Prev", "J44:O44",
         ["8 aceitado en chapas y bisagras", "25 etiquetado de llaves", "chapas y bisagras"], 0
     ),
     "F08_FOTO_07_LINEA_VIDA": (
-        "F08M-Mant Prev ", "C49:H49",
+        "F08M-Mant Prev", "C49:H49",
         ["5 base de torre linea de vida", "21 aplicacion de spray", "linea de vida"], 1
     ),
     "F08_FOTO_08_PARARRAYOS": (
-        "F08M-Mant Prev ", "J49:O49",
+        "F08M-Mant Prev", "J49:O49",
         ["7 sistema de puesta a tierra", "pararrayo"], 1
     ),
     "F08_FOTO_09_PEDESTAL": (
-        "F08M-Mant Prev ", "C53:H53",
+        "F08M-Mant Prev", "C53:H53",
         ["3 medida de pedestal", "15 limpieza de pedestal", "5 base de torre linea de vida"], 0
     ),
     "F08_FOTO_10_PERFILES": (
-        "F08M-Mant Prev ", "J53:O53",
+        "F08M-Mant Prev", "J53:O53",
         ["17 estado de torre", "estado de torre"], 0
     ),
     "F08_FOTO_11_PINTURA": (
-        "F08M-Mant Prev ", "C57:H57",
+        "F08M-Mant Prev", "C57:H57",
         ["17 estado de torre", "10 prueba de espesor"], 1
     ),
     "F08_FOTO_12_PERNOS": (
-        "F08M-Mant Prev ", "J57:O57",
+        "F08M-Mant Prev", "J57:O57",
         ["17 estado de torre", "perneria"], 2
     ),
     "F08_FOTO_13_POZOS_SPAT": (
-        "F08M-Mant Prev ", "C61:H61",
+        "F08M-Mant Prev", "C61:H61",
         ["5 limpieza de pozos", "7 sistema de puesta a tierra"], 0
     ),
     "F08_FOTO_14_CABLE_BARRAS": (
-        "F08M-Mant Prev ", "J61:O61",
+        "F08M-Mant Prev", "J61:O61",
         ["12 limpieza y engrase de bt", "7 sistema de puesta a tierra"], 0
     ),
     "F08_FOTO_15_MUROS": (
-        "F08M-Mant Prev ", "C65:H65",
+        "F08M-Mant Prev", "C65:H65",
         ["2 edificio cercos", "18 vista panoramica de la estacion por dentro y fuera"], 0
     ),
     "F08_FOTO_16_EXTERIOR": (
-        "F08M-Mant Prev ", "J65:O65",
+        "F08M-Mant Prev", "J65:O65",
         ["29 vista de limpieza exterior 4 lados", "28 vista de azotea", "2 edificio cercos"], 0
     ),
     "F08_FOTO_17_LIMPIEZA": (
-        "F08M-Mant Prev ", "C70:H70",
+        "F08M-Mant Prev", "C70:H70",
         ["6 limpieza del site y polimero", "13 vista de site general"], 0
     ),
     "F08_FOTO_18_BALIZAJE": (
-        "F08M-Mant Prev ", "J70:O70",
+        "F08M-Mant Prev", "J70:O70",
         ["4 limpieza de fanales", "9 sistema de balizamiento"], 0
     ),
     "F08_FOTO_19_CARGA_OP1": (
-        "F08M-Mant Prev ", "C75:H75",
+        "F08M-Mant Prev", "C75:H75",
         ["14 medicion de tableros"], 2
     ),
     "F08_FOTO_20_CARGA_OP2": (
-        "F08M-Mant Prev ", "J75:O75",
+        "F08M-Mant Prev", "J75:O75",
         ["14 medicion de tableros"], 3
     ),
     "F08_FOTO_21_CARGA_OP3": (
-        "F08M-Mant Prev ", "C79:H79",
+        "F08M-Mant Prev", "C79:H79",
         ["14 medicion de tableros"], 4
     ),
     "F08_FOTO_22_CARGA_OP4": (
-        "F08M-Mant Prev ", "J79:O79",
+        "F08M-Mant Prev", "J79:O79",
         ["14 medicion de tableros"], 5
     ),
     "F08_FOTO_23A_TABLERO": (
-        "F08M-Mant Prev ", "C83:H83",
+        "F08M-Mant Prev", "C83:H83",
         ["13 mantenimiento de tableros", "3 medidor tableros contadores"], 0
     ),
     "F08_FOTO_24A_CARGA_TAB": (
-        "F08M-Mant Prev ", "J83:O83",
+        "F08M-Mant Prev", "J83:O83",
         ["14 medicion de tableros"], 0
     ),
     "F08_FOTO_23B_TENSION": (
-        "F08M-Mant Prev ", "C88:H88",
+        "F08M-Mant Prev", "C88:H88",
         ["14 medicion de tableros"], 1
     ),
     "F08_FOTO_24B_PLATAFORMA": (
-        "F08M-Mant Prev ", "J88:O88",
+        "F08M-Mant Prev", "J88:O88",
         ["8 portacables escalerillas rack", "6 equipos en piso losas"], 0
     ),
     "F08_FOTO_25_ESPESOR": (
-        "F08M-Mant Prev ", "C91:H91",
+        "F08M-Mant Prev", "C91:H91",
         ["10 prueba de espesor", "prueba de espesor"], 0
     ),
     "F08_FOTO_26_ADHERENCIA": (
-        "F08M-Mant Prev ", "J91:O91",
+        "F08M-Mant Prev", "J91:O91",
         ["11 prueba de adherencia", "prueba de adherencia"], 0
     ),
     "F08_FOTO_27_COBERTORES": (
-        "F08M-Mant Prev ", "C94:H94",
+        "F08M-Mant Prev", "C94:H94",
         ["26 estado de polimero pvc persiana radomo", "6 limpieza del site y polimero"], 0
     ),
     "F08_FOTO_28_SOPORTES": (
-        "F08M-Mant Prev ", "J94:O94",
+        "F08M-Mant Prev", "J94:O94",
         ["22 soportes vacios en torre", "27 altura soporte ocupados", "10 equipos en torre"], 0
     ),
     "F08_FOTO_29A_CONTADOR1": (
-        "F08M-Mant Prev ", "C97:E97",
+        "F08M-Mant Prev", "C97:E97",
         ["7 trabajo en contador", "3 medidor tableros contadores"], 0
     ),
     "F08_FOTO_29B_CONTADOR2": (
-        "F08M-Mant Prev ", "F97:H97",
+        "F08M-Mant Prev", "F97:H97",
         ["7 trabajo en contador", "3 medidor tableros contadores"], 1
     ),
     "F08_FOTO_30A_CONTADOR3": (
-        "F08M-Mant Prev ", "J97:L97",
+        "F08M-Mant Prev", "J97:L97",
         ["7 trabajo en contador", "3 medidor tableros contadores"], 2
     ),
     "F08_FOTO_30B_CONTADOR4": (
-        "F08M-Mant Prev ", "N97:O97",
+        "F08M-Mant Prev", "N97:O97",
         ["7 trabajo en contador", "3 medidor tableros contadores"], 3
     ),
     "F08_FOTO_31A_MEDIDORES": (
-        "F08M-Mant Prev ", "C101:H101",
+        "F08M-Mant Prev", "C101:H101",
         ["3 medidor tableros contadores", "7 trabajo en contador"], 0
     ),
     "F08_FOTO_32A_LETRERO": (
-        "F08M-Mant Prev ", "J101:O101",
+        "F08M-Mant Prev", "J101:O101",
         ["13 vista de site general", "letrero"], 1
     ),
     "F08_FOTO_31B_EPP": (
-        "F08M-Mant Prev ", "C106:H106",
+        "F08M-Mant Prev", "C106:H106",
         ["1 personal con epps equipos utilizados", "28 fotos de gestion ambiental"], 0
     ),
     "F08_FOTO_32B_EQUIPOS": (
-        "F08M-Mant Prev ", "J106:O106",
+        "F08M-Mant Prev", "J106:O106",
         ["1 personal con epps equipos utilizados"], 1
     ),
 
@@ -315,8 +315,23 @@ def convertir_xls_a_xlsx(ruta_xls: Path, carpeta_trabajo: Path) -> Path:
 
     libreoffice = shutil.which("libreoffice") or shutil.which("soffice")
     if not libreoffice:
+        # Intento automático en Windows mediante Microsoft Excel COM (pywin32)
+        try:
+            import win32com.client  # type: ignore
+            excel = win32com.client.DispatchEx("Excel.Application")
+            excel.Visible = False
+            excel.DisplayAlerts = False
+            wb_com = excel.Workbooks.Open(str(ruta_xls.resolve()))
+            ruta_xlsx = (carpeta_trabajo / (ruta_xls.stem + ".xlsx")).resolve()
+            wb_com.SaveAs(str(ruta_xlsx), FileFormat=51)  # 51 = xlOpenXMLWorkbook (.xlsx)
+            wb_com.Close(False)
+            excel.Quit()
+            if ruta_xlsx.exists():
+                return ruta_xlsx
+        except Exception:
+            pass
         raise RuntimeError(
-            "La plantilla es .xls y LibreOffice no está instalado.\n"
+            "La plantilla es .xls y no se encontró LibreOffice ni Excel COM.\n"
             "Guarda la plantilla como .xlsx en Excel o instala LibreOffice."
         )
 
@@ -405,7 +420,8 @@ def indexar_carpetas_zip(ruta_zip: Path, carpeta_extraccion: Path):
             imgs_dir.sort(key=lambda p: orden_natural(p.name))
             todas_fotos.extend(imgs_dir)
             rel_dir = str(Path(root).relative_to(carpeta_extraccion))
-            clave_dir = normalizar(rel_dir)
+            leaf_name = Path(root).name
+            clave_dir = normalizar(leaf_name)
             if clave_dir not in carpetas:
                 carpetas[clave_dir] = {"nombre_orig": rel_dir, "fotos": []}
             carpetas[clave_dir]["fotos"].extend(imgs_dir)
@@ -503,7 +519,7 @@ def generar_reporte_excel(ruta_plantilla: str, ruta_zip: str, ruta_salida: str =
             print(f"      -> Nombre del Site detectado: {nombre_site}")
             if "PLANTILLA" in wb.sheetnames:
                 wb["PLANTILLA"]["E11"] = nombre_site
-            for h, celda in [("F08M-Mant Prev ", "E11"), ("F09M-Check List", "E11"),
+            for h, celda in [("F08M-Mant Prev", "E11"), ("F09M-Check List", "E11"),
                              ("F10M-Espacios Ocupados", "F11"), ("F12M-SPAT", "E11")]:
                 if h in wb.sheetnames:
                     val = str(wb[h][celda].value or "")
@@ -532,8 +548,10 @@ def generar_reporte_excel(ruta_plantilla: str, ruta_zip: str, ruta_salida: str =
         insertadas = 0
         faltantes = []
 
+        sheet_lookup = {s.strip(): s for s in wb.sheetnames}
         for clave, (nombre_hoja, rango, patrones, idx_corr) in MAPA_FOTOS.items():
-            if nombre_hoja not in wb.sheetnames:
+            real_sheet_name = sheet_lookup.get(nombre_hoja.strip())
+            if not real_sheet_name:
                 continue
 
             foto_encontrada = seleccionar_foto_de_carpetas(carpetas, patrones, idx_corr, usadas)
@@ -541,7 +559,7 @@ def generar_reporte_excel(ruta_plantilla: str, ruta_zip: str, ruta_salida: str =
                 faltantes.append(clave)
                 continue
 
-            ws = wb[nombre_hoja]
+            ws = wb[real_sheet_name]
             max_w, max_h, celda_ancla = medir_rango_en_pixeles(ws, rango)
             img_lista = preparar_imagen_ajustada(foto_encontrada, max_w, max_h, dir_proc, clave)
 

@@ -87,6 +87,20 @@ function revokeViewerUrl() {
   }
 }
 
+// Solicitar almacenamiento persistente para evitar borrado automático en Android/iOS
+async function ensurePersistentStorage() {
+  if (navigator.storage && navigator.storage.persist) {
+    try {
+      const persisted = await navigator.storage.persisted();
+      if (!persisted) {
+        await navigator.storage.persist();
+      }
+    } catch (e) {
+      // Ignorar si el navegador no concede persistencia explícita
+    }
+  }
+}
+
 // IndexedDB
 let db;
 const DB_NAME = "ReportesSiteDB_v15";
@@ -235,8 +249,13 @@ function updateGPS() {
   );
 }
 
-// Compresión y Sello de Agua
+// Compresión y Sello de Agua (respeta alta resolución sin recomprimir si isHighRes && !applyWatermark)
 async function processImageWithWatermark(blobOrFile, applyWatermark, isHighRes) {
+  // Si es carpeta de alta resolución (F17-15) y no se pide sello de agua, conservar archivo original intacto (5MB+)
+  if (isHighRes && !applyWatermark && blobOrFile instanceof Blob && blobOrFile.type === "image/jpeg") {
+    return blobOrFile;
+  }
+
   return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(blobOrFile);
@@ -295,7 +314,7 @@ async function processImageWithWatermark(blobOrFile, applyWatermark, isHighRes) 
         });
       }
 
-      let quality = isHighRes ? 0.95 : 0.82;
+      const quality = isHighRes ? 0.98 : 0.82;
       canvas.toBlob(async (outBlob) => {
         if (!isHighRes && outBlob && outBlob.size > 1024 * 1024) {
           canvas.toBlob((smallerBlob) => resolve(smallerBlob || outBlob), "image/jpeg", 0.65);
@@ -434,7 +453,6 @@ function renderSubfolders() {
   const tabsEl = document.getElementById("mainTabs");
   const q = searchQuery.trim().toLowerCase();
 
-  // Si hay texto de búsqueda, busca en las 60 carpetas; si no, filtra por pestaña activa
   let baseList = ALL_SUBFOLDERS;
   if (q) {
     tabsEl.style.opacity = "0.55";
@@ -503,6 +521,16 @@ function renderSubfolders() {
     const descDiv = document.createElement("div");
     descDiv.className = "sub-desc";
     descDiv.textContent = sub.desc;
+
+    card.appendChild(topDiv);
+    card.appendChild(descDiv);
+
+    if (sub.id === "f17_15") {
+      const hintDiv = document.createElement("div");
+      hintDiv.className = "sub-hint";
+      hintDiv.textContent = "Sugerencia 5 MB: Para máxima resolución sin compresión web, toma las fotos con la cámara nativa del celular y cárgalas con 'Subir Archivo'.";
+      card.appendChild(hintDiv);
+    }
 
     const btnsDiv = document.createElement("div");
     btnsDiv.className = "sub-btns";
@@ -588,8 +616,6 @@ function renderSubfolders() {
       grid.appendChild(item);
     });
 
-    card.appendChild(topDiv);
-    card.appendChild(descDiv);
     card.appendChild(btnsDiv);
     card.appendChild(grid);
 
@@ -687,7 +713,6 @@ async function captureFromCamera() {
   const video = document.getElementById("camVideo");
   if (!video.videoWidth) return;
 
-  // Captura instantánea del contexto actual por si el usuario cierra el modal mientras procesa
   const targetSub = camSubObj;
   const targetProjId = activeProjectId;
 
@@ -861,19 +886,47 @@ document.getElementById("viewerTouchArea").addEventListener("touchend", (e) => {
   }
 }, { passive: true });
 
-// Generación ZIP con NO_APLICA.png y manifiesto resumen_site.json
-async function buildProjectZip(onProgress) {
-  if (typeof JSZip === "undefined") {
-    alert("Error: La librería JSZip no está disponible. Verifica tu conexión o incluye jszip.min.js en local.");
-    return null;
+// Abstracción unificada para empaquetar ZIP (usa JSZip si está disponible, o NativeZipBuilder 100% offline)
+async function createUnifiedZipWriter() {
+  if (typeof JSZip !== "undefined") {
+    const jszip = new JSZip();
+    return {
+      async addFile(path, blobOrData) {
+        jszip.file(path, blobOrData);
+      },
+      async generateBlob(onProgress) {
+        return await jszip.generateAsync(
+          { type: "blob", compression: "STORE" },
+          (meta) => { if (onProgress) onProgress(Math.round(meta.percent)); }
+        );
+      }
+    };
   }
+  if (typeof NativeZipBuilder !== "undefined") {
+    const nativeZip = new NativeZipBuilder();
+    return {
+      async addFile(path, blobOrData) {
+        await nativeZip.addFile(path, blobOrData);
+      },
+      async generateBlob(onProgress) {
+        return await nativeZip.generateBlob(onProgress);
+      }
+    };
+  }
+  throw new Error("No se encontró motor ZIP disponible.");
+}
 
+// Generación ZIP con NO_APLICA.png, Excel .xlsx oficial (template_data.js) y manifiesto resumen_site.json
+async function buildProjectZip(onProgress) {
   const proj = projects.find((p) => p.id === activeProjectId);
   if (!proj) return null;
 
+  const includeExcel = document.getElementById("chkIncludeExcel")?.checked ?? true;
+  const includeUsedFolder = document.getElementById("chkIncludeUsedFolder")?.checked ?? false;
+
   const naList = Array.isArray(proj.naFolders) ? proj.naFolders : [];
-  const zip = new JSZip();
-  const root = zip.folder(proj.name);
+  const writer = await createUnifiedZipWriter();
+  const rootPrefix = `${proj.name}/`;
 
   let noAplicaBlob = null;
   try {
@@ -895,72 +948,90 @@ async function buildProjectZip(onProgress) {
     carpetas: []
   };
 
-  const f17Root = root.folder("1. F17-CARPETA DE FOTOS");
+  // 1. F17-CARPETA DE FOTOS
+  const f17Prefix = `${rootPrefix}1. F17-CARPETA DE FOTOS/`;
   for (const sub of F17_FOLDERS) {
-    const sf = f17Root.folder(sub.name);
+    const sfPrefix = `${f17Prefix}${sub.name}/`;
     const files = currentFiles.filter((f) => f.subId === sub.id);
     if (files.length === 0) {
-      if (noAplicaBlob) sf.file("NO_APLICA.png", noAplicaBlob);
+      if (noAplicaBlob) await writer.addFile(`${sfPrefix}NO_APLICA.png`, noAplicaBlob);
       summary.carpetas.push({ seccion: "F17", codigo: sub.code, nombre: sub.name, estado: naList.includes(sub.id) ? "NO_APLICA_MARCADO" : "VACIA_NO_APLICA", archivos: [] });
     } else {
-      files.forEach((f) => sf.file(f.name, f.blob));
+      for (const f of files) {
+        await writer.addFile(`${sfPrefix}${f.name}`, f.blob);
+      }
       summary.carpetas.push({ seccion: "F17", codigo: sub.code, nombre: sub.name, estado: "COMPLETA", archivos: files.map((f) => f.name) });
     }
   }
 
-  const fmtRoot = root.folder("2. FORMATOS MP");
+  // 2. FORMATOS MP
+  const fmtPrefix = `${rootPrefix}2. FORMATOS MP/`;
   const fmtFiles = currentFiles.filter((f) => f.subId === "fmt_01");
   if (fmtFiles.length === 0) {
-    if (noAplicaBlob) fmtRoot.file("NO_APLICA.png", noAplicaBlob);
+    if (noAplicaBlob) await writer.addFile(`${fmtPrefix}NO_APLICA.png`, noAplicaBlob);
     summary.carpetas.push({ seccion: "FORMATOS", codigo: "FMT-01", nombre: "2. FORMATOS MP", estado: naList.includes("fmt_01") ? "NO_APLICA_MARCADO" : "VACIA_NO_APLICA", archivos: [] });
   } else {
-    fmtFiles.forEach((f) => fmtRoot.file(f.name, f.blob));
+    for (const f of fmtFiles) {
+      await writer.addFile(`${fmtPrefix}${f.name}`, f.blob);
+    }
     summary.carpetas.push({ seccion: "FORMATOS", codigo: "FMT-01", nombre: "2. FORMATOS MP", estado: "COMPLETA", archivos: fmtFiles.map((f) => f.name) });
   }
 
-  const mpRoot = root.folder("3. MANTENIMIENTO PREVENTIVO");
+  // 3. MANTENIMIENTO PREVENTIVO
+  const mpPrefix = `${rootPrefix}3. MANTENIMIENTO PREVENTIVO/`;
   for (const sub of MP_FOLDERS) {
-    const sf = mpRoot.folder(sub.name);
+    const sfPrefix = `${mpPrefix}${sub.name}/`;
     const files = currentFiles.filter((f) => f.subId === sub.id);
     if (files.length === 0) {
-      if (noAplicaBlob) sf.file("NO_APLICA.png", noAplicaBlob);
+      if (noAplicaBlob) await writer.addFile(`${sfPrefix}NO_APLICA.png`, noAplicaBlob);
       summary.carpetas.push({ seccion: "MP", codigo: sub.code, nombre: sub.name, estado: naList.includes(sub.id) ? "NO_APLICA_MARCADO" : "VACIA_NO_APLICA", archivos: [] });
     } else {
-      files.forEach((f) => sf.file(f.name, f.blob));
+      for (const f of files) {
+        await writer.addFile(`${sfPrefix}${f.name}`, f.blob);
+      }
       summary.carpetas.push({ seccion: "MP", codigo: sub.code, nombre: sub.name, estado: "COMPLETA", archivos: files.map((f) => f.name) });
     }
   }
 
-  // 4. Carpeta dedicada copiando TODAS las fotos usadas en el informe Excel generado
+  // Selección de fotos para Excel
   const matchedSlots = selectUsedPhotosForExcelReport(currentFiles);
-  const usedPhotosFolderName = `4. FOTOS_USADAS_EXCEL_${proj.name}`;
-  const usedPhotosRoot = root.folder(usedPhotosFolderName);
-  const usedManifest = [];
+  const usedManifest = matchedSlots.map((item) => ({
+    cuadro_excel: item.slotKey,
+    hoja: item.sheet,
+    celda: item.cell,
+    carpeta_origen: item.sourceFolder,
+    archivo_original: item.fileRec.name,
+    archivo_copiado: item.copiedFileName
+  }));
 
-  for (const item of matchedSlots) {
-    usedPhotosRoot.file(item.copiedFileName, item.fileRec.blob);
-    usedManifest.push({
-      cuadro_excel: item.slotKey,
-      hoja: item.sheet,
-      celda: item.cell,
-      carpeta_origen: item.sourceFolder,
-      archivo_original: item.fileRec.name,
-      archivo_copiado: item.copiedFileName
-    });
+  // 4. Carpeta opcional de fotos usadas (desactivada por defecto para no duplicar peso en campo)
+  const usedPhotosFolderName = `4. FOTOS_USADAS_EXCEL_${proj.name}`;
+  if (includeUsedFolder && matchedSlots.length > 0) {
+    const usedPrefix = `${rootPrefix}${usedPhotosFolderName}/`;
+    for (const item of matchedSlots) {
+      await writer.addFile(`${usedPrefix}${item.copiedFileName}`, item.fileRec.blob);
+    }
+    await writer.addFile(`${usedPrefix}manifiesto_fotos_usadas.json`, JSON.stringify({
+      site: proj.name,
+      total_fotos_usadas: matchedSlots.length,
+      detalle: usedManifest
+    }, null, 2));
   }
 
-  usedPhotosRoot.file("manifiesto_fotos_usadas.json", JSON.stringify({
-    site: proj.name,
-    total_fotos_usadas: matchedSlots.length,
-    detalle: usedManifest
-  }, null, 2));
+  // Genera el informe Excel .xlsx nativo basado en template_data.js
+  let excelBlob = null;
+  let excelFileName = `F08_F09_F10_F12_${proj.name}.xlsx`;
+  if (includeExcel) {
+    if (typeof buildNativeXlsxReport === "function") {
+      excelBlob = await buildNativeXlsxReport(proj, matchedSlots);
+    } else {
+      excelBlob = await buildExcelFallbackHtml(proj, matchedSlots);
+      excelFileName = `F08_F09_F10_F12_${proj.name}.xls`;
+    }
+    await writer.addFile(`${rootPrefix}${excelFileName}`, excelBlob);
+  }
 
-  // Genera el informe Excel del sitio y lo incluye dentro del paquete ZIP
-  const excelBlob = await buildExcelWithEmbeddedPhotos(proj, matchedSlots);
-  const excelFileName = `F08_F09_F10_F12_${proj.name}.xls`;
-  root.file(excelFileName, excelBlob);
-
-  // Genera el bloc de notas (.txt) con todas las observaciones junto a las carpetas y el Excel
+  // Genera el bloc de notas (.txt) con todas las observaciones
   const obsRawText = (proj.observations && proj.observations.trim()) ? proj.observations.trim() : "Sin observaciones registradas.";
   const obsTxtContent = [
     `REPORTE DE OBSERVACIONES - ${proj.name}`,
@@ -972,22 +1043,19 @@ async function buildProjectZip(onProgress) {
     obsRawText,
     ``
   ].join("\r\n");
-  const obsTxtFileName = `OBSERVACIONES_${proj.name}.txt`;
-  root.file(obsTxtFileName, new Blob(["\ufeff" + obsTxtContent], { type: "text/plain;charset=utf-8" }));
+  await writer.addFile(`${rootPrefix}OBSERVACIONES_${proj.name}.txt`, new Blob(["\ufeff" + obsTxtContent], { type: "text/plain;charset=utf-8" }));
 
   summary.fotos_usadas_excel = {
+    carpeta_incluida: includeUsedFolder,
     carpeta: usedPhotosFolderName,
-    archivo_excel: excelFileName,
-    total_copiadas: matchedSlots.length,
+    archivo_excel: includeExcel ? excelFileName : null,
+    total_asignadas: matchedSlots.length,
     detalle: usedManifest
   };
 
-  // Incluye índice estructurado para automatización posterior (Excel F20 / auditoría)
-  root.file("resumen_site.json", JSON.stringify(summary, null, 2));
+  await writer.addFile(`${rootPrefix}resumen_site.json`, JSON.stringify(summary, null, 2));
 
-  const blob = await zip.generateAsync({ type: "blob" }, (metadata) => {
-    if (onProgress) onProgress(Math.round(metadata.percent));
-  });
+  const blob = await writer.generateBlob(onProgress);
   return {
     blob,
     fileName: `${proj.name}.zip`,
@@ -1057,6 +1125,7 @@ document.getElementById("btnDeleteProject").onclick = async () => {
 
 document.getElementById("btnDownloadZip").onclick = async () => {
   const btn = document.getElementById("btnDownloadZip");
+  const prevLabel = btn.textContent;
   btn.textContent = "Comprimiendo 0%...";
   btn.disabled = true;
   try {
@@ -1074,7 +1143,7 @@ document.getElementById("btnDownloadZip").onclick = async () => {
   } catch (err) {
     alert("Error al generar el ZIP: " + err.message);
   } finally {
-    btn.textContent = "Descargar ZIP + Excel";
+    btn.textContent = prevLabel;
     btn.disabled = false;
   }
 };
@@ -1193,6 +1262,7 @@ document.getElementById("btnViewerDelete").onclick = async () => {
 };
 
 // Inicio
+ensurePersistentStorage();
 initDB()
   .then(async () => {
     projects = await dbGetAllProjects();
@@ -1207,7 +1277,7 @@ initDB()
 
 
 // ==============================================================================
-// GENERACIÓN DE REPORTE EXCEL (F08M, F09M, F10M, F12M) + CARPETA FOTOS USADAS
+// SELECCIÓN DE FOTOGRAFÍAS PARA CUADROS DEL REPORTE EXCEL (F08M, F09M, F10M, F12M)
 // ==============================================================================
 const EXCEL_REPORT_SLOTS = [
   { key: "F08_FOTO_01_ACCESO", sheet: "F08M-Mant Prev", cell: "C36", label: "Foto 01 - Acceso al sitio", sources: [{ tab: "f17", subId: "f17_04", idx: 0 }, { tab: "f17", subId: "f17_01", idx: 0 }] },
@@ -1318,151 +1388,7 @@ function selectUsedPhotosForExcelReport(filesList) {
   return matchedSlots;
 }
 
-function blobToOptimizedExcelDataUrl(blob, maxDim = 800, quality = 0.78) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const url = URL.createObjectURL(blob);
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      const reader = new FileReader();
-      reader.onloadend = () => resolve(reader.result);
-      reader.onerror = reject;
-      reader.readAsDataURL(blob);
-    };
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      let w = img.width;
-      let h = img.height;
-      if (Math.max(w, h) > maxDim) {
-        const ratio = maxDim / Math.max(w, h);
-        w = Math.round(w * ratio);
-        h = Math.round(h * ratio);
-      }
-      const canvas = document.createElement("canvas");
-      canvas.width = w;
-      canvas.height = h;
-      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-      resolve(canvas.toDataURL("image/jpeg", quality));
-    };
-    img.src = url;
-  });
-}
-
-function escapeXml(str) {
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-}
-
-// Genera un libro Excel (.xls compatible con Microsoft Excel y LibreOffice)
-// con las 5 hojas (PLANTILLA, F08M-Mant Prev, F09M-Check List, F10M-Espacios Ocupados, F12M-SPAT)
-// e incrusta las fotografías usadas directamente en cada cuadro fotográfico.
-async function buildExcelWithEmbeddedPhotos(proj, matchedSlots) {
-  const sheetNames = ["PLANTILLA", "F08M-Mant Prev", "F09M-Check List", "F10M-Espacios Ocupados", "F12M-SPAT"];
-  const fechaStr = new Date().toLocaleDateString("es-PE");
-  const placeStr = typeof getEffectivePlaceLabel === "function" ? getEffectivePlaceLabel() : (proj.manualPlace || "Campo");
-
-  // Pre-convertir fotos usadas a DataURL base64 optimizado para incrustación en Excel
-  const enrichedSlots = [];
-  for (const item of matchedSlots) {
-    let dataUrl = "";
-    try {
-      dataUrl = await blobToOptimizedExcelDataUrl(item.fileRec.blob, 800, 0.78);
-    } catch (e) {
-      console.warn("No se pudo codificar imagen:", item.copiedFileName, e);
-    }
-    enrichedSlots.push({ ...item, dataUrl });
-  }
-
-  let sectionsHtml = "";
-
-  // Hoja 1: PLANTILLA (Datos generales + Índice de fotos copiadas)
-  let plantillaRows = `
-    <tr><th colspan="4" style="background:#0f766e;color:#ffffff;font-size:14pt;height:34px;">REPORTE FOTOGRÁFICO MANTENIMIENTO PREVENTIVO - ${escapeXml(proj.name)}</th></tr>
-    <tr><td style="background:#e2e8f0;font-weight:bold;">NOMBRE DEL SITE</td><td colspan="3">${escapeXml(proj.name)}</td></tr>
-    <tr><td style="background:#e2e8f0;font-weight:bold;">UBICACIÓN / ZONA</td><td colspan="3">${escapeXml(placeStr)}</td></tr>
-    <tr><td style="background:#e2e8f0;font-weight:bold;">COORDENADAS GPS</td><td colspan="3">${escapeXml(currentCoords || "N/A")}</td></tr>
-    <tr><td style="background:#e2e8f0;font-weight:bold;">FECHA DE GENERACIÓN</td><td colspan="3">${escapeXml(fechaStr)}</td></tr>
-    <tr><td style="background:#e2e8f0;font-weight:bold;">TOTAL FOTOS USADAS EN INFORME</td><td colspan="3">${enrichedSlots.length}</td></tr>
-    <tr><td colspan="4"></td></tr>
-    <tr>
-      <th style="background:#cbd5e1;">CUADRO EXCEL</th>
-      <th style="background:#cbd5e1;">HOJA / CELDA</th>
-      <th style="background:#cbd5e1;">CARPETA DE CAMPO</th>
-      <th style="background:#cbd5e1;">ARCHIVO COPIADO (FOTOS_USADAS_${escapeXml(proj.name)})</th>
-    </tr>`;
-
-  for (const item of enrichedSlots) {
-    plantillaRows += `
-    <tr>
-      <td>${escapeXml(item.slotKey)}</td>
-      <td>${escapeXml(item.sheet)} (${escapeXml(item.cell)})</td>
-      <td>${escapeXml(item.sourceFolder)}</td>
-      <td>${escapeXml(item.copiedFileName)}</td>
-    </tr>`;
-  }
-
-  sectionsHtml += `<div id="sheet_PLANTILLA"><table border="1" cellspacing="0" cellpadding="4">${plantillaRows}</table></div><br/>`;
-
-  // Hojas F08M, F09M, F10M, F12M con fotografía incrustada y referencia exacta
-  for (const sName of sheetNames.slice(1)) {
-    const items = enrichedSlots.filter((m) => m.sheet === sName);
-    let rowsHtml = `
-      <tr><th colspan="5" style="background:#0f766e;color:#ffffff;font-size:13pt;height:30px;">${escapeXml(sName)} — SITE: ${escapeXml(proj.name)}</th></tr>
-      <tr>
-        <th style="background:#e2e8f0;width:180px;">CÓDIGO CUADRO</th>
-        <th style="background:#e2e8f0;width:80px;">CELDA</th>
-        <th style="background:#e2e8f0;width:240px;">DESCRIPCIÓN</th>
-        <th style="background:#e2e8f0;width:260px;">FOTOGRAFÍA INSERTADA</th>
-        <th style="background:#e2e8f0;width:260px;">ARCHIVO COPIADO EN CARPETA</th>
-      </tr>`;
-
-    for (const item of items) {
-      const imgTag = item.dataUrl
-        ? `<img src="${item.dataUrl}" width="240" height="180" style="object-fit:contain;" />`
-        : "Sin imagen";
-      rowsHtml += `
-      <tr style="height:190px;">
-        <td><b>${escapeXml(item.slotKey)}</b></td>
-        <td align="center">${escapeXml(item.cell)}</td>
-        <td>${escapeXml(item.label)}<br/><small style="color:#475569;">Origen: ${escapeXml(item.sourceFolder)}</small></td>
-        <td align="center" valign="middle">${imgTag}</td>
-        <td>${escapeXml(item.copiedFileName)}</td>
-      </tr>`;
-    }
-
-    sectionsHtml += `<div id="sheet_${escapeXml(sName)}"><table border="1" cellspacing="0" cellpadding="4">${rowsHtml}</table></div><br/>`;
-  }
-
-  const mhtmlExcel = `<!DOCTYPE html>
-<html xmlns:o="urn:schemas-microsoft-com:office:office"
-      xmlns:x="urn:schemas-microsoft-com:office:excel"
-      xmlns="http://www.w3.org/TR/REC-html40">
-<head>
-  <meta charset="UTF-8" />
-  <!--[if gte mso 9]><xml>
-   <x:ExcelWorkbook>
-    <x:ExcelWorksheets>
-     <x:ExcelWorksheet><x:Name>PLANTILLA</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet>
-     <x:ExcelWorksheet><x:Name>F08M-Mant Prev</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet>
-     <x:ExcelWorksheet><x:Name>F09M-Check List</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet>
-     <x:ExcelWorksheet><x:Name>F10M-Espacios Ocupados</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet>
-     <x:ExcelWorksheet><x:Name>F12M-SPAT</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet>
-    </x:ExcelWorksheets>
-   </x:ExcelWorkbook>
-  </xml><![endif]-->
-  <style>
-    body { font-family: Calibri, Arial, sans-serif; font-size: 10pt; }
-    td, th { border: 1px solid #cbd5e1; vertical-align: middle; }
-  </style>
-</head>
-<body>
-  ${sectionsHtml}
-</body>
-</html>`;
-
-  return new Blob(["\ufeff" + mhtmlExcel], { type: "application/vnd.ms-excel;charset=utf-8" });
+async function buildExcelFallbackHtml(proj, matchedSlots) {
+  const txt = `REPORTE EXCEL - ${proj.name}\nTotal cuadros asignados: ${matchedSlots.length}\n`;
+  return new Blob(["\ufeff" + txt], { type: "application/vnd.ms-excel;charset=utf-8" });
 }

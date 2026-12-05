@@ -7,11 +7,6 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f766e" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-  <script>
-    if (typeof JSZip === 'undefined') {
-      document.write('<script src="./jszip.min.js"><\/script>');
-    }
-  </script>
   <style>
     :root {
       --bg: #f8fafc;
@@ -147,7 +142,7 @@
     }
     .project-options {
       display: flex;
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
@@ -156,7 +151,12 @@
       border-top: 1px solid var(--border);
       font-size: 0.76rem;
       color: var(--muted);
-      overflow: hidden;
+    }
+    .options-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
     }
     .toggle-label {
       display: inline-flex;
@@ -166,15 +166,12 @@
       font-weight: 600;
       color: var(--text);
       white-space: nowrap;
-      flex-shrink: 0;
     }
     #projectLocationLabel {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      text-align: right;
-      min-width: 0;
-      flex: 1;
+      max-width: 240px;
     }
     .project-actions {
       display: grid;
@@ -329,7 +326,17 @@
     .status-empty { background: #f1f5f9; color: var(--muted); }
     .status-filled { background: #ccfbf1; color: var(--accent); }
     .status-na { background: var(--na-bg); color: var(--na-text); }
-    .sub-desc { font-size: 0.78rem; color: var(--muted); margin-bottom: 10px; line-height: 1.35; }
+    .sub-desc { font-size: 0.78rem; color: var(--muted); margin-bottom: 8px; line-height: 1.35; }
+    .sub-hint {
+      font-size: 0.74rem;
+      color: #0f766e;
+      background: #f0fdfa;
+      border: 1px solid #ccfbf1;
+      border-radius: 6px;
+      padding: 5px 8px;
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
     .sub-btns { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
 
     /* Miniaturas */
@@ -541,7 +548,7 @@
 <body>
   <header>
     <h1>Reportes Site MP</h1>
-    <span class="ver-badge">v16.4 Campo Pro</span>
+    <span class="ver-badge">v17.0 Campo Pro</span>
   </header>
 
   <div class="container">
@@ -574,10 +581,20 @@
         </div>
 
         <div class="project-options">
-          <label class="toggle-label" title="Estampar fecha y GPS al subir fotos desde galería">
-            <input type="checkbox" id="chkWatermarkUpload" />
-            Estampar fecha/GPS
-          </label>
+          <div class="options-group">
+            <label class="toggle-label" title="Estampar fecha y GPS al subir fotos desde galería">
+              <input type="checkbox" id="chkWatermarkUpload" />
+              Sello GPS/fecha
+            </label>
+            <label class="toggle-label" title="Generar e incluir el libro Excel .xlsx oficial dentro del ZIP">
+              <input type="checkbox" id="chkIncludeExcel" checked />
+              Incluir Excel (.xlsx)
+            </label>
+            <label class="toggle-label" title="Incluir carpeta 4 con copia de las fotos usadas en el Excel">
+              <input type="checkbox" id="chkIncludeUsedFolder" />
+              Carpeta fotos usadas
+            </label>
+          </div>
           <span id="projectLocationLabel">Ubicación: GPS automático</span>
         </div>
 
@@ -650,6 +667,8 @@
     </div>
   </div>
 
+  <script src="template_data.js"></script>
+  <script src="xlsx_builder.js"></script>
   <script src="app.js"></script>
   <script>
     if ('serviceWorker' in navigator) {

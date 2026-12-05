@@ -1,12 +1,13 @@
-const CACHE_NAME = 'reportes-site-v16.4-campo-pro';
+const CACHE_NAME = 'reportes-site-v17.0-campo-pro';
 const CORE_ASSETS = [
   './',
   './index.html',
   './app.js',
+  './xlsx_builder.js',
+  './template_data.js',
   './manifest.json',
   './icon.png',
-  './no_aplica.png',
-  './template_data.js'
+  './no_aplica.png'
 ];
 const EXTERNAL_ASSETS = [
   'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'
@@ -62,12 +63,10 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Cache-first con fallback de red para imágenes, manifest y librerías CDN
+  // Stale-while-revalidate para imágenes, manifest y librerías CDN
   e.respondWith(
     caches.match(e.request).then((cached) => {
-      if (cached) return cached;
-
-      return fetch(e.request)
+      const fetchPromise = fetch(e.request)
         .then((networkRes) => {
           if (networkRes && networkRes.status === 200 && (networkRes.type === 'basic' || networkRes.type === 'cors')) {
             const copy = networkRes.clone();
@@ -76,6 +75,8 @@ self.addEventListener('fetch', (e) => {
           return networkRes;
         })
         .catch(() => cached);
+
+      return cached || fetchPromise;
     })
   );
 });
