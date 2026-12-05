@@ -284,16 +284,23 @@ def orden_natural(texto: str):
 def detectar_nombre_site(rutas_imagenes: list) -> str:
     """
     Extrae el Nombre del Site desde los nombres de foto con formato:
-    <Nombre_del_Site>_<correlativo>.jpg (ej. 'JUAN_DE_DIOS_01.jpg' -> 'JUAN_DE_DIOS').
+    - PWA Campo: <Nombre_del_Site>_<F17-01|MP-01|FMT-01>_<correlativo>.jpg
+    - Clásico: <Nombre_del_Site>_<correlativo>.jpg
     """
     conteo = {}
     for p in rutas_imagenes:
         stem = p.stem
-        m = re.match(r"^(.+?)[_\-\s]+(\d{1,4})$", stem)
-        if m:
-            candidato = m.group(1).strip(" _-")
-            if len(candidato) >= 3:
-                conteo[candidato] = conteo.get(candidato, 0) + 1
+        # Ignorar copias de auditoría con doble guion bajo
+        if "__" in stem:
+            continue
+        m_pwa = re.match(r"^(.+?)_(?:F17|MP|FMT)-\d{2}_\d{1,4}$", stem, re.IGNORECASE)
+        if m_pwa:
+            candidato = m_pwa.group(1).strip(" _-")
+        else:
+            m = re.match(r"^(.+?)[_\-\s]+(\d{1,4})$", stem)
+            candidato = m.group(1).strip(" _-") if m else ""
+        if len(candidato) >= 3:
+            conteo[candidato] = conteo.get(candidato, 0) + 1
     if not conteo:
         return ""
     return max(conteo.items(), key=lambda kv: kv[1])[0]
@@ -386,6 +393,9 @@ def indexar_carpetas_zip(ruta_zip: Path, carpeta_extraccion: Path):
     todas_fotos = []
 
     for root, _, files in os.walk(carpeta_extraccion):
+        rel_check = str(Path(root).relative_to(carpeta_extraccion))
+        if "FOTOS_USADAS" in rel_check.upper():
+            continue
         imgs_dir = []
         for f in files:
             if Path(f).suffix.lower() in EXTENSIONES_IMAGEN and not f.startswith("._"):
@@ -592,7 +602,23 @@ def empaquetar_y_generar_excel(ruta_plantilla: str, carpeta_fotos: str, ruta_zip
 
 
 if __name__ == "__main__":
-    if len(sys.argv) >= 4 and sys.argv[1] == "--comprimir":
+    import argparse
+
+    if len(sys.argv) >= 2 and any(arg in sys.argv[1:] for arg in ("--zip", "--plantilla", "--carpeta", "--salida", "-h", "--help")):
+        parser = argparse.ArgumentParser(description="Automatización de Reporte Fotográfico (F08M, F09M, F10M, F12M)")
+        parser.add_argument("--plantilla", required=True, help="Ruta a la plantilla Excel (.xls o .xlsx)")
+        parser.add_argument("--zip", help="Ruta al archivo ZIP con las fotos de campo")
+        parser.add_argument("--carpeta", help="Ruta a la carpeta de fotos sin comprimir")
+        parser.add_argument("--salida", help="Ruta de salida para el archivo .xlsx generado")
+        args = parser.parse_args()
+
+        if args.carpeta:
+            empaquetar_y_generar_excel(args.plantilla, args.carpeta, args.zip, args.salida)
+        elif args.zip:
+            generar_reporte_excel(args.plantilla, args.zip, args.salida)
+        else:
+            parser.error("Debes especificar --zip o --carpeta.")
+    elif len(sys.argv) >= 4 and sys.argv[1] == "--comprimir":
         plantilla_arg = sys.argv[2]
         carpeta_arg = sys.argv[3]
         zip_arg = sys.argv[4] if len(sys.argv) >= 5 else None
@@ -608,5 +634,6 @@ if __name__ == "__main__":
             generar_reporte_excel(plantilla_arg, entrada_arg, salida_arg)
     else:
         print("Uso:")
-        print("  1) Desde ZIP existente : python llenar_reporte_fotografico.py <plantilla.xls> <archivo.zip> [salida.xlsx]")
-        print("  2) Comprimir + Excel   : python llenar_reporte_fotografico.py --comprimir <plantilla.xls> <carpeta_fotos> [salida.zip] [salida.xlsx]")
+        print("  1) Con opciones        : python llenar_reporte_fotografico.py --zip <archivo.zip> --plantilla <plantilla.xls> [--salida salida.xlsx]")
+        print("  2) Posicional          : python llenar_reporte_fotografico.py <plantilla.xls> <archivo.zip> [salida.xlsx]")
+        print("  3) Comprimir + Excel   : python llenar_reporte_fotografico.py --comprimir <plantilla.xls> <carpeta_fotos> [salida.zip] [salida.xlsx]")

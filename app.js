@@ -687,38 +687,48 @@ async function captureFromCamera() {
   const video = document.getElementById("camVideo");
   if (!video.videoWidth) return;
 
+  // Captura instantánea del contexto actual por si el usuario cierra el modal mientras procesa
+  const targetSub = camSubObj;
+  const targetProjId = activeProjectId;
+
   const tempCanvas = document.createElement("canvas");
   tempCanvas.width = video.videoWidth;
   tempCanvas.height = video.videoHeight;
   tempCanvas.getContext("2d").drawImage(video, 0, 0);
 
   tempCanvas.toBlob(async (rawBlob) => {
-    if (!rawBlob) return;
+    if (!rawBlob || !targetSub || !targetProjId) return;
     try {
-      const isHighRes = camSubObj.id === "f17_15";
+      const isHighRes = targetSub.id === "f17_15";
       const finalBlob = await processImageWithWatermark(rawBlob, true, isHighRes);
-      const fileName = buildAutoFileName(camSubObj.id, "jpg");
+      const fileName = buildAutoFileName(targetSub.id, "jpg");
 
       const rec = {
         id: "file_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-        projectId: activeProjectId,
-        subId: camSubObj.id,
+        projectId: targetProjId,
+        subId: targetSub.id,
         name: fileName,
         type: "image/jpeg",
         blob: finalBlob
       };
 
       await dbSaveFile(rec);
-      currentFiles.push(rec);
-      camSessionFiles.push(rec);
+      if (activeProjectId === targetProjId) {
+        currentFiles.push(rec);
+      }
+      if (camSubObj && camSubObj.id === targetSub.id) {
+        camSessionFiles.push(rec);
+        if (activeCamPreviewUrl) URL.revokeObjectURL(activeCamPreviewUrl);
+        activeCamPreviewUrl = URL.createObjectURL(finalBlob);
 
-      if (activeCamPreviewUrl) URL.revokeObjectURL(activeCamPreviewUrl);
-      activeCamPreviewUrl = URL.createObjectURL(finalBlob);
-
-      const previewImg = document.getElementById("camLastImg");
-      previewImg.src = activeCamPreviewUrl;
-      previewImg.style.display = "block";
-      document.getElementById("camSessionCount").textContent = String(camSessionFiles.length);
+        const previewImg = document.getElementById("camLastImg");
+        previewImg.src = activeCamPreviewUrl;
+        previewImg.style.display = "block";
+        document.getElementById("camSessionCount").textContent = String(camSessionFiles.length);
+      } else {
+        updateProgressUI();
+        renderSubfolders();
+      }
     } catch (err) {
       alert("Error al guardar la foto (verifica el espacio disponible en el dispositivo): " + err.message);
     }
@@ -1308,12 +1318,33 @@ function selectUsedPhotosForExcelReport(filesList) {
   return matchedSlots;
 }
 
-function blobToBase64(blob) {
+function blobToOptimizedExcelDataUrl(blob, maxDim = 800, quality = 0.78) {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(reader.result);
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
+    const img = new Image();
+    const url = URL.createObjectURL(blob);
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    };
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let w = img.width;
+      let h = img.height;
+      if (Math.max(w, h) > maxDim) {
+        const ratio = maxDim / Math.max(w, h);
+        w = Math.round(w * ratio);
+        h = Math.round(h * ratio);
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL("image/jpeg", quality));
+    };
+    img.src = url;
   });
 }
 
@@ -1322,7 +1353,8 @@ function escapeXml(str) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
 }
 
 // Genera un libro Excel (.xls compatible con Microsoft Excel y LibreOffice)
@@ -1338,7 +1370,7 @@ async function buildExcelWithEmbeddedPhotos(proj, matchedSlots) {
   for (const item of matchedSlots) {
     let dataUrl = "";
     try {
-      dataUrl = await blobToBase64(item.fileRec.blob);
+      dataUrl = await blobToOptimizedExcelDataUrl(item.fileRec.blob, 800, 0.78);
     } catch (e) {
       console.warn("No se pudo codificar imagen:", item.copiedFileName, e);
     }

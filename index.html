@@ -6,8 +6,12 @@
   <title>REPORTE MANTENIMIENTO PREVENTIVO ATP</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f766e" />
-  <!-- Se recomienda alojar jszip.min.js localmente en ./jszip.min.js; se mantiene respaldo CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script>
+    if (typeof JSZip === 'undefined') {
+      document.write('<script src="./jszip.min.js"><\/script>');
+    }
+  </script>
   <style>
     :root {
       --bg: #f8fafc;
@@ -537,7 +541,7 @@
 <body>
   <header>
     <h1>Reportes Site MP</h1>
-    <span class="ver-badge">v16.3 Campo Pro</span>
+    <span class="ver-badge">v16.4 Campo Pro</span>
   </header>
 
   <div class="container">
